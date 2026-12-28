@@ -1,17 +1,21 @@
 # Development
 
-Aurora Universal is a Firefox extension written in plain JavaScript and CSS. Runtime code ships as readable source. The XPI builder also derives shadow owner selectors from the bundled stylesheets.
+Aurora Universal is a Firefox extension written in JavaScript and CSS, with a Rust software wallpaper renderer compiled to WebAssembly. The XPI builder also derives shadow owner selectors from the bundled stylesheets.
 
 ## Build
 
+Install Python 3.9 or later, Rust 1.85 or later, and Node.js with npm. Run these commands from the project root to include the Firefox pixel tests.
+
 ```sh
+rustup target add wasm32-unknown-unknown
+npm ci --prefix release/studio
+npm exec --prefix release/studio -- playwright install firefox
 python scripts/build_xpi.py
-python scripts/build_xpi.py --output build/aurora-universal-development.xpi
-python scripts/build_xpi.py --output build/aurora-glass-slider-development.xpi
-python scripts/prepare_release.py
 ```
 
-Python 3.9 or later is required. The builder includes runtime files, bundled assets, locales, and license notices. Documentation, launch media, local work, and development tools stay outside the XPI. File ordering, line endings, permissions, and ZIP timestamps are normalized for reproducible builds.
+Check for `Firefox shadow clipping checks passed`. Load the resulting XPI from `build/` in Firefox using **Load Temporary Add-on** at `about:debugging#/runtime/this-firefox`. Building first generates the shadow selectors and compiles the wallpaper renderer. Loading the raw manifest skips those steps.
+
+The renderer uses the Rust standard library and no external crates. The builder includes runtime files, bundled assets, locales, and license notices. Documentation, launch media, local work, and development tools stay outside the XPI. File ordering, line endings, permissions, and ZIP timestamps are normalized for reproducible builds with the same Rust compiler.
 
 Keep packages in `build/` and local receipts, backups, and captures in `work/`. Both are ignored by Git. Release copy and promotional sources live in `release/`.
 
@@ -27,7 +31,9 @@ Keep packages in `build/` and local receipts, backups, and captures in `work/`. 
 | `modules/aurora/wallpaper-renderer.js` | Shared visibility, size, and lifecycle for wallpaper workers |
 | `modules/aurora/wallpaper-worker.js` | Offscreen rendering and compositor bitmap presentation |
 | `modules/aurora/wallpaper-frame.*` | Extension-origin worker ownership, isolated from website worker policies |
-| `modules/aurora/*-painter.js` | Original Northern Lights and Deep Ocean WebGL and Canvas equations |
+| `modules/aurora/*-painter.js` | Northern Lights and Deep Ocean worker entry points |
+| `modules/aurora/ocean/` | Shared procedural artwork for Deep Ocean and the scenic gallery |
+| `rust/wallpaper/` | Northern Lights software rasterizer |
 | `modules/aurora/central-observer.js` | Shared incremental page observation |
 | `modules/aurora/material.js` | Native paint ownership |
 | `modules/aurora/text-frost.js` | Readability over overlapping text |
@@ -49,17 +55,19 @@ Dawn preserves the original abstract procedural design, cloud contours, and diff
 
 ## Working rules
 
-Deep Ocean's incoming illumination spans the complete unseen surface. Thirteen irregularly weighted shaft origins extend from outside the left edge to outside the right edge, with a shared general sunlight direction. Broad skylight replaces the former localized aperture and central halo. The shader and Canvas renderer use the same beam table, and the artwork generator reads that JSON literal directly from the runtime source. The original subtle bubble settings are independent of these lighting changes.
+Deep Ocean uses one preset key, `__deep_ocean__`. The `deepOceanVariant` preference selects Passage, Canopy or Drift. Missing and invalid choices resolve to Passage. The preset and variant share the same website override. Switching away retains the selection, and all three use the existing motion blur setting.
 
-Deep Ocean retains the original 14 subtle bubbles and 42 faint motes, including their original radius, alpha, drift, and center attenuation. No animal is drawn. The shafts now animate their origins, entire straight centerlines, focus widths, and traveling internal highlights independently, with roughly 7–23 second cycles instead of nearly imperceptible angle changes over two minutes. A Canvas fallback reconstructs the same light field using cross-shaft lookup tables when WebGL cannot initialize, so the normal fallback remains animated. Both renderers share the visibility, reduced-motion, and disabled-animation lifecycle. Regenerating the startup assets evaluates the current equations at the same initial time.
+The popup and first-run setup use the picker in `modules/aurora/deep-ocean.js`. The selected variant drives the wallpaper, live theme thumbnail and palette. The three small swatches are still frames. The gallery at `proposals/scenic/index.html` uses the same drawing functions and keeps its own copy of the previous ocean for comparison.
 
-Deep Ocean preserves the original dark teal open-water style with no visible surface. `modules/aurora/deep-ocean.js` computes soft straight shafts from an unseen overhead light source. Every shaft has a linear centerline, feathered scattering, depth attenuation, and independent slow illumination changes. Refraction varies each entire shaft's angle slightly, never bending its path through the water. The live renderer caps resolution and frame rate, pauses while hidden or inactive, honors reduced motion, and releases its resources on replacement or disable. Its fallback and thumbnails are deterministic renders of the same equations at the initial time, created by `python scripts/generate_theme_art.py --theme deep-ocean`. Lossless WebP preserves gradient dithering. There are no photographic assets, image-generation dependencies, surface textures, or remote media.
+Regenerate the first frames and swatches with `python scripts/generate_theme_art.py --theme deep-ocean`. This optional artwork step uses NumPy, Pillow and Node with `@napi-rs/canvas` available to the build script. It invokes the worker painter at time zero and encodes lossless WebP. The XPI build uses the checked-in assets directly.
 
-Northern Lights and Deep Ocean render exclusively in dedicated workers. Main-thread modules only manage visibility and lifecycle. The original shader and Canvas equations live in the matching `*-painter.js` files, including the ocean beam literal consumed by the artwork baker. `OffscreenCanvas` and ownership-transferred compositor bitmaps keep both GPU drawing and software fallback pixel loops off the page thread, without pixel readbacks or per-frame messages. Existing resolution budgets, fallback sampling, dithering, particle counts, and frame rates stay unchanged. Time-only ocean beam parameters are uniforms calculated once per frame. Static fallback coordinates and dither are cached. Workers start lazily for visible, active scenes, schedule only actual drawing frames, pause completely while hidden or suspended, and terminate on replacement or disable. Never reintroduce per-pixel JavaScript on the website main thread or reduce visual quality to address scheduling problems.
+Northern Lights and Deep Ocean draw in dedicated workers. The worker imports only the active ocean variant. Its seeded water layers are composed once per size and reused while plants, wildlife and light move. The worker presents frames through transferable bitmaps, pauses while hidden, respects reduced motion and stops on replacement or disable. Keep raster work off the website thread.
 
 **Preserve native geometry.** Glass changes fill, tint, transparency, border color, shadows, and backdrop blur. Website shape, spacing, typography, icons, and hit areas remain native. Focus mode and cinema width are separate features with separate settings.
 
 ChatGPT's outer footer paint owner is the direct parent of `[data-thread-scroll-footer]`. Its CSS-module class is unstable. The shared scroll-edge layer clears this parent's fill and both pseudo-element fills, including the native black gradient and solid bottom strip, while preserving their geometry and the nested composer material. Keep the non-inheriting scroll-edge marker on this owner so material discovery cannot restore its page decoration as glass.
+
+ChatGPT Settings uses one glass owner per layout. The standard layout paints on `.app-shell-left-panel`. The page-surface layout paints on the outermost `.sidebar-navigation`, which also owns the native start-side corner radii and can lack `data-sidebar-navigation-root`. Clear the other backplates so the selected owner sees the wallpaper. The Settings layer precedes generic shell styling in the important cascade.
 
 Gemini's `chat-window > .lm-glow` is an empty decorative layer. Its `::before` paints a masked radial color field and its `::after` paints the bloom using `glow_mask.svg`. Task mode changes the color field through `.is-remy-mode`. The `geminiBloom` preference defaults to false and appears only in Gemini's toolbar and quick settings. Edits save to Gemini's site record. The root bloom attribute restores native paint when enabled. Otherwise clear both pseudo-element backgrounds only while Aurora is active. Preserve their native geometry and leave shared accent tokens intact.
 
@@ -67,11 +75,13 @@ Gemini's `chat-spark-toggle` uses an opaque surface token in the segmented row's
 
 Inline editors share native paint discovery across every adapter. Replacement editors resolve their existing field or form separately from the bottom composer and user-message glass preference. Only their live branches observe paint changes. ChatGPT Health, Study, Learn, Plugins, and Skills classify existing painted, edged surfaces within their section, including CSS-module cards. Generic surface utilities must not be cleared globally before paint ownership is measured. Only identified application layout planes and square sticky page headers reveal the wallpaper directly.
 
-Aurora casts website surface shadows in a pointer-transparent top layer per document. Use the shared `--aurora-cast-*` variables for outer paint and keep inset edges and native focus rings in the surface rule. The variables are transparent paint markers. The compositor reads the winning marker, then draws the actual shadow from the native bounds, corner radii, and opacity. Website overflow, masks, and paint containment cannot clip that layer at the owner. The XPI builder indexes owner selectors from their CSS declarations and rejects outer website shadows that bypass the compositor. For material styles injected into embedded documents or shadow roots, pass the style's owner selector to the same compositor. Disabling Aurora removes the detached layer.
+Aurora casts website surface shadows in a pointer-transparent top layer per document. Use the shared `--aurora-cast-*` variables for outer paint and keep inset edges and native focus rings in the surface rule. The variables are transparent paint markers. The compositor reads the winning marker and draws the shadow from the native visual bounds relative to its paint plane. Keep portal positioning in measured coordinates. If an implicit popover anchor fails to resolve, it can leave the detached ink at the viewport origin. The XPI builder indexes owner selectors from their CSS declarations and rejects outer website shadows that bypass the compositor. For material styles injected into embedded documents or shadow roots, pass the style's owner selector to the same compositor. Disabling Aurora removes the detached layer.
 
-ChatGPT attaches detached shadow groups to native scroll timelines where Gecko supports them. Measure shadow geometry in scroll content coordinates so Gecko can advance the top layer with the text while the page thread is busy. The scrollport limits paint at the viewport boundary. The native control, its hitbox, and intermediate overflow wrappers do not clip the detached shadow.
+ChatGPT paints detached shadows that scroll in native scroll-content coordinates. Gecko moves the surface and its shadow together during compositor scrolling. The native scrollport clips viewport overflow.
 
-ChatGPT transcript glass uses tint, the native edge treatment, and detached shadows. Keep live backdrop filters off Aurora-painted message surfaces, including generated cards and code blocks. Background blur on the wallpaper and live backdrops on floating UI are handled separately.
+ChatGPT user-message bubbles use the transparent `--aurora-cast-message` marker. Keep the outer shadow on the first safe scrolling layer above message and card clips. A positioned transcript can itself be inside a clipped wrapper. In that case use the outer layer or the viewport fallback in `modules/aurora/glass-shadows.js`. An automatic overflow value alone does not establish a scroll range. Keep native hit areas, scroll boundaries and foreground viewers intact. Keep live backdrop filters off Aurora-painted message surfaces, including generated cards and code blocks.
+
+**Recurring shadow regression.** Check the blur outside all four edges when changing stacking, scrolling, masks, glass styles or rendering performance. The XPI builder rejects local bubble shadows and marker overrides. With Node, Playwright and its Firefox browser installed (`npm install --no-save --package-lock=false playwright`, then `npx playwright install firefox`), the builder also runs `scripts/check_shadow_clipping.cjs` against the packaged CSS and renderer before replacing the XPI. A pixel failure blocks the build. A warning about missing tools means only the static checks ran.
 
 **Share page work.** Use the existing observer. New branches, changed state, and changed text have distinct update paths. Do not rescan unchanged conversations. Keep DOM reads together, coalesce material writes, and yield expensive overlap discovery in bounded slices.
 
@@ -83,6 +93,6 @@ ChatGPT transcript glass uses tint, the native edge treatment, and detached shad
 
 ## Releases
 
-Read the version and extension ID from `manifest.json` in release tooling.
+Run `python scripts/prepare_release.py` to build the XPI, source archive, press kit, and checksums locally. Release tooling reads the version and extension ID from `manifest.json`.
 
 Create tags, push changes, submit to Mozilla, or publish releases only when explicitly requested. Live UI acceptance belongs to the user's testing pass. Limit automated checks to critical startup or installation requirements when necessary.

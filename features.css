@@ -1,5 +1,7 @@
 /* Functional features share selectors on every host and keep native paint. */
-html.cgpt-ambient-on.cgpt-hide-ai-warnings [data-aurora-ai-warning] { display: none !important; }
+html.cgpt-ambient-on.cgpt-hide-ai-warnings:not([data-aurora-site="gemini"]) [data-aurora-ai-warning] { display: none !important; }
+/* Gemini positions its composer above the disclaimer row. Keep the row in flow. */
+html.cgpt-ambient-on.cgpt-hide-ai-warnings[data-aurora-site="gemini"] [data-aurora-ai-warning] { visibility: hidden !important; }
 #cgpt-qs-panel [hidden] { display: none !important; }
 html.cgpt-ambient-on[data-custom-font="inter"] { --aurora-reading-font: 'Inter', system-ui, sans-serif; }
 html.cgpt-ambient-on[data-custom-font="roboto"] { --aurora-reading-font: 'Roboto', system-ui, sans-serif; }
@@ -7,10 +9,11 @@ html.cgpt-ambient-on[data-custom-font="montserrat"] { --aurora-reading-font: 'Mo
 html.cgpt-ambient-on[data-custom-font="opensans"] { --aurora-reading-font: 'Open Sans', system-ui, sans-serif; }
 html.cgpt-ambient-on[data-custom-font="poppins"] { --aurora-reading-font: 'Poppins', system-ui, sans-serif; }
 html.cgpt-ambient-on[data-custom-font="firacode"] { --aurora-reading-font: 'Fira Code', monospace; }
-html.cgpt-ambient-on:not([data-custom-font="system"]) :is(body, p, li, h1, h2, h3, h4, input, textarea, button, a, label, [contenteditable="true"]) {
+html.cgpt-ambient-on[data-aurora-custom-font="true"] :is(body, p, li, h1, h2, h3, h4, input, textarea, button, a, label, [contenteditable="true"]) {
   font-family: var(--aurora-reading-font, inherit) !important;
 }
 html.cgpt-ambient-on.cgpt-hide-upgrade [data-aurora-upgrade],
+html.cgpt-ambient-on.cgpt-hide-upgrade[data-aurora-site="claude"] [data-aurora-plan-promotion],
 html.cgpt-ambient-on.cgpt-hide-rate-limits [data-aurora-rate-limit] { display: none !important; }
 html.cgpt-ambient-on.cgpt-blur-chat-history [data-aurora-history],
 html.cgpt-ambient-on.cgpt-blur-avatar [data-aurora-avatar] { filter: blur(8px) !important; }

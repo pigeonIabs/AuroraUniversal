@@ -1,5 +1,6 @@
 # IDE
 .vs/
+.DS_Store
 .amo-upload-uuid
 build/
 work/

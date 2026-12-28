@@ -6,8 +6,10 @@
   // Ensure namespace exists early
   const A = (window.AuroraExt = window.AuroraExt || {});
   const ownUI = A.ownedUI;
-  const chatgptDiscoveryAttributes = ['class', 'style', 'role', 'aria-haspopup', 'aria-pressed', 'aria-selected',
+  // Keep class/style off the document-wide observer; scoped observers handle them.
+  const chatgptDiscoveryAttributes = ['role', 'aria-haspopup', 'aria-pressed', 'aria-selected',
     'aria-current', 'data-color', 'data-variant', 'popover', 'open'];
+  const chatgptDiscoverySet = new Set([...chatgptDiscoveryAttributes, 'class', 'style']);
 
   class AuroraCentralObserver {
     constructor() {
@@ -52,8 +54,8 @@
     }
 
     observeTargets() {
-      // ChatGPT discovery filters document-wide paint mutations to semantic
-      // surfaces. Other class/style subscriptions stay scoped to their owners.
+      // Observe semantic and structural attributes document-wide; class/style
+      // subscriptions stay scoped to their owners via setAttributeScope.
       this.observer.observe(document.documentElement, {
         childList: true, characterData: true, subtree: true, attributes: true,
         attributeFilter: ['data-state', 'contenteditable', 'hidden', 'aria-hidden', 'disabled', 'aria-disabled', 'aria-busy', 'aria-expanded', 'aria-checked', 'aria-valuenow', 'data-selected-reasoning-effort', 'aria-label', 'title', ...(A.site?.id === 'chatgpt' ? ['href', 'data-testid', 'data-assistant-ads', 'data-assistant-ads-unit', 'data-ad-card-root', 'data-partial-island', 'data-conversation-control', ...chatgptDiscoveryAttributes] : [])]
@@ -75,7 +77,7 @@
       const previous = this.attributeScopes.get(name);
       if ((previous?.target === target && previous.subtree === subtree &&
           previous.attributes.join('|') === attributes.join('|')) || (!previous && !target)) return;
-      if (target) this.attributeScopes.set(name, { target, attributes, filter, subtree });
+      if (target) this.attributeScopes.set(name, { target, attributes, attrSet: new Set(attributes), filter, subtree });
       else this.attributeScopes.delete(name);
       if (!this.running) return;
       const pending = [...this.observer.takeRecords(), ...this.attributeObserver.takeRecords()];
@@ -113,28 +115,56 @@
       const ownership = new Map();
       const states = new Map();
       let structuralChange = false;
+      const bgId = A.config.ID;
+      const hasScopes = this.attributeScopes.size > 0;
 
-      for (const m of mutations) {
+      for (let i = 0; i < mutations.length; i++) {
+        const m = mutations[i];
         const target = m.target.nodeType === 1 ? m.target : m.target.parentElement;
         if (!target) continue;
-        if (m.type === 'attributes' && chatgptDiscoveryAttributes.includes(m.attributeName) &&
+        if (m.type === 'attributes' && chatgptDiscoverySet.has(m.attributeName) &&
             !A.glass?.tracksDiscoveryState?.(target)) {
-          const scoped = [...this.attributeScopes.values()].some(scope =>
-            scope.attributes.includes(m.attributeName) &&
-            (scope.target === target || (scope.subtree && scope.target.contains(target))) &&
-            (!scope.filter || scope.filter(target, m)));
+          let scoped = false;
+          if (hasScopes) {
+            for (const scope of this.attributeScopes.values()) {
+              if (scope.attrSet.has(m.attributeName) &&
+                  (scope.target === target || (scope.subtree && scope.target.contains(target))) &&
+                  (!scope.filter || scope.filter(target, m))) {
+                scoped = true;
+                break;
+              }
+            }
+          }
           if (!scoped) continue;
         }
-        if (!ownership.has(target)) ownership.set(target, !!target.closest(ownUI));
-        if (ownership.get(target)) continue;
+        let isOwn = ownership.get(target);
+        if (isOwn === undefined) {
+          isOwn = !!target.closest(ownUI);
+          ownership.set(target, isOwn);
+        }
+        if (isOwn) continue;
         if (m.type === 'childList') {
-          const children = [...m.addedNodes, ...m.removedNodes];
-          // Ignore our UI writes, but let the orchestrator restore a background
-          // root removed by host hydration before the document is ready.
-          const lostBackground = [...m.removedNodes].some(node => node.id === A.config.ID) &&
-            !document.getElementById(A.config.ID) && A.isActive();
-          if (!lostBackground && children.length && children.every(node => node.nodeType === 1 &&
-              (node.matches(ownUI) || node.closest(ownUI)))) continue;
+          const added = m.addedNodes;
+          const removed = m.removedNodes;
+          let lostBackground = false;
+          for (let j = 0; j < removed.length; j++) {
+            if (removed[j].id === bgId) { lostBackground = true; break; }
+          }
+          if (lostBackground) lostBackground = !document.getElementById(bgId) && A.isActive();
+          if (!lostBackground && (added.length || removed.length)) {
+            let allOwn = true;
+            for (let j = 0; j < added.length; j++) {
+              const node = added[j];
+              if (node.nodeType !== 1 || (!node.matches(ownUI) && !node.closest(ownUI))) { allOwn = false; break; }
+            }
+            if (allOwn) {
+              for (let j = 0; j < removed.length; j++) {
+                const node = removed[j];
+                if (node.nodeType !== 1 || (!node.matches(ownUI) && !node.closest(ownUI))) { allOwn = false; break; }
+              }
+            }
+            if (allOwn) continue;
+          }
         }
         // Subscribers read the final DOM state. Repeated writes to one text
         // node or attribute in a host commit need one notification each.
@@ -148,26 +178,37 @@
         relevant.push(m);
         if (m.type === 'characterData') {
           textParents.add(target);
-          if (m.target.nodeValue?.trim()) addedTexts.add(m.target);
-        } else if (m.type === 'attributes' || [...m.addedNodes, ...m.removedNodes].some(node => node.nodeType === 1)) {
+          if (m.target.nodeValue && m.target.nodeValue.trim()) addedTexts.add(m.target);
+        } else if (m.type === 'attributes') {
           structuralChange = true;
-        }
-        if (m.type === 'childList' && m.removedNodes.length) textParents.add(target);
-        // State changes are delivered in mutations. They are not new branches
-        // and must not make subscribers walk an existing conversation again.
-        for (const n of m.addedNodes) {
-          if (n.nodeType === 1 && !n.matches(ownUI)) addedElements.add(n);
-          else if (n.nodeType === 3 && n.nodeValue?.trim()) {
-            addedTexts.add(n);
-            if (n.parentElement) textParents.add(n.parentElement);
+        } else {
+          const added = m.addedNodes;
+          const removed = m.removedNodes;
+          if (removed.length) {
+            textParents.add(target);
+            if (!structuralChange) {
+              for (let j = 0; j < removed.length; j++) {
+                if (removed[j].nodeType === 1) { structuralChange = true; break; }
+              }
+            }
+          }
+          for (let j = 0; j < added.length; j++) {
+            const n = added[j];
+            if (n.nodeType === 1) {
+              structuralChange = true;
+              if (!n.matches(ownUI)) addedElements.add(n);
+            } else if (n.nodeType === 3 && n.nodeValue && n.nodeValue.trim()) {
+              addedTexts.add(n);
+              if (n.parentElement) textParents.add(n.parentElement);
+            }
           }
         }
       }
 
       // Real removals still matter, but extension UI updates must never pulse themselves.
       if (!relevant.length) return;
-      const event = { mutations: relevant, addedElements: A.utils.minimalRoots(addedElements),
-        addedTexts: [...addedTexts], textParents, structuralChange };
+      const event = { mutations: relevant, addedElements: addedElements.size ? A.utils.minimalRoots(addedElements) : [],
+        addedTexts: addedTexts.size ? [...addedTexts] : [], textParents, structuralChange };
       this.callbacks.forEach(cb => {
         try {
           cb(event);

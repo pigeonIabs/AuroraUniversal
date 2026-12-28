@@ -1,11 +1,11 @@
-# Aurora Universal media
+# Aurora Universal 1.1.0 media
 
-The launch film shows all eight supported websites at full frame with accelerating cuts, then closes on the Aurora Universal wordmark. It includes Space, Dawn, Northern Lights, Grok Horizon, Animated Gradient, Ember, Deep Ocean, Default Wallpaper, and Pure Black.
+Open `index.html` to view the six WebP screenshots. Each one shows **Flat** glass in Aurora Universal 1.1.0 for Firefox.
 
-Every website was captured signed out in an isolated Firefox profile with the actual extension installed. Claude, AI Studio, and DeepSeek show their native welcome or sign-in pages. No personal chats, account information, browser chrome, or desktop appear. No prompts were submitted.
+- **ChatGPT** shows Northern Lights and Dawn with the sidebar collapsed.
+- **Qwen** shows the three Deep Ocean scenes with Focus Mode enabled. Passage looks into a canyon, Canopy frames the water with kelp, and Drift follows a school of fish.
+- **Quick Settings** shows the Flat glass selection on Qwen over Canopy.
 
-`aurora-universal-launch.mp4` is the 1920 × 1080, 30 fps film. Its GIF counterpart loops automatically in the GitHub README. The separate Space timelapse and Animated Gradient videos use the extension's own background renderer. Space accelerates the three-hour starfield rotation into 24 seconds while retaining normal twinkle timing.
+These are cropped screenshots of live, signed-out pages in isolated Firefox profiles. No prompts were submitted. The captures exclude personal data and browser chrome. The glass style slider was set to 15, with background blur at 0 px.
 
-Open `index.html` for the full gallery. PNG files are original website stills. WebP files are smaller copies for the README. `launch-timeline.json` records the edit, and `capture-details.json` records its sources. The older two-site film remains available as an earlier demonstration.
-
-Website interfaces and included third-party wallpapers belong to their respective owners. The captures do not imply endorsement. Background artwork, authoring code, and editing sources are included in this AGPL-3.0-only project.
+Website interfaces belong to their respective owners. Their appearance here does not imply endorsement. Aurora is distributed under AGPL-3.0-only.

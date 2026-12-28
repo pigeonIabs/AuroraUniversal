@@ -1,0 +1,144 @@
+/* Aurora Liquid Glass material overrides.
+ * Layered in @layer aurora-liquid-glass (declared ahead of Flat Glass material
+ * layers in shared.css) so active Liquid Glass !important rules win cleanly
+ * without breaking scroll edges, offscreen visibility, or conversation titles.
+ * Preserves native website geometry, hit areas, and detached shadow planes. */
+
+@layer aurora-liquid-glass {
+  html:root.cgpt-ambient-on[data-aurora-glass-material="liquid"] {
+    --aurora-glass-shadow: 0 14px 30px -14px rgb(0 0 0 / 0.34);
+    --composer-shadow: 0 14px 30px -14px rgb(0 0 0 / 0.34);
+    --aurora-control-shadow: 0 8px 20px -10px rgb(0 0 0 / 0.3);
+  }
+
+  /* Clear native fill, border, and Flat Glass backdrop blur once the live lens is ready. */
+  html:root.cgpt-ambient-on[data-aurora-glass-material="liquid"] [data-aurora-lg="both"][data-aurora-lg-ready="true"]:not(.aurora-material-pill),
+  html:root.cgpt-ambient-on[data-aurora-glass-material="liquid"] [data-aurora-lg="before"][data-aurora-lg-ready="true"]:not(.aurora-material-pill),
+  html:root.cgpt-ambient-on[data-aurora-glass-material="liquid"] [data-aurora-lg="after"][data-aurora-lg-ready="true"]:not(.aurora-material-pill) {
+    background: transparent !important;
+    border-color: transparent !important;
+    --darkreader-inline-bgcolor: transparent !important;
+    --darkreader-inline-bgimage: none !important;
+    --aurora-backdrop-source: initial !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    isolation: isolate;
+    box-shadow: var(--aurora-cast-glass) !important;
+  }
+
+  html:root.cgpt-ambient-on[data-aurora-glass-material="liquid"] [data-aurora-lg-pos="relative"] {
+    position: relative !important;
+  }
+
+  /* Preserve ChatGPT's detached message shadow in the transcript scroll layer. */
+  html:root.cgpt-ambient-on[data-aurora-glass-material="liquid"].cgpt-glass-user-messages [data-user-message-bubble][data-aurora-lg],
+  html:root.cgpt-ambient-on[data-aurora-glass-material="liquid"].cgpt-glass-user-messages [data-message-author-role="user"] .user-message-bubble-color[data-aurora-lg] {
+    box-shadow: var(--aurora-cast-message) !important;
+  }
+
+  /* Docked sidebars stay seamless; floating sidebars cast their detached shadow. */
+  html:root.cgpt-ambient-on[data-aurora-glass-material="liquid"] [data-aurora-lg-role="sidebar"][data-aurora-lg] {
+    box-shadow: none !important;
+  }
+  html:root.cgpt-ambient-on[data-aurora-glass-material="liquid"] .app-shell-left-panel[data-slate-sidebar-peeking="true"] [data-slate-sidebar-content][data-aurora-lg] {
+    box-shadow: var(--aurora-cast-sidebar) !important;
+  }
+
+  /* Assistant code and DIL blocks stay free of outer shadows while scrolling. */
+  html:root.cgpt-ambient-on[data-aurora-glass-material="liquid"] [data-message-author-role="assistant"] [data-aurora-lg] {
+    box-shadow: none !important;
+  }
+
+  /* ChatGPT composers consume native layout surface tokens. */
+  html:root.cgpt-ambient-on[data-aurora-glass-material="liquid"] [data-composer-surface-variant]:has([data-aurora-lg-role="composer"][data-aurora-lg-ready="true"]),
+  html:root.cgpt-ambient-on[data-aurora-glass-material="liquid"] [data-composer-surface-variant][data-aurora-lg-role="composer"][data-aurora-lg-ready="true"] {
+    --composer-layout-surface-background: transparent !important;
+    --composer-layout-surface-backdrop-filter: none !important;
+    --composer-layout-surface-shadow: var(--aurora-cast-glass) !important;
+    --darkreader-bg--composer-layout-surface-background: transparent !important;
+    --darkreader-bg--composer-layout-surface-fill: transparent !important;
+    --darkreader-bg--composer-layout-surface-shadow: var(--aurora-cast-glass) !important;
+  }
+
+  /* Live Snell-law curved refraction + chromatic RGB dispersion via -moz-element(). */
+  html:root.cgpt-ambient-on[data-aurora-glass-material="liquid"][data-aurora-lg-mode="element"] [data-aurora-lg="both"][data-aurora-lg-ready="true"]:not(.aurora-material-pill)::before,
+  html:root.cgpt-ambient-on[data-aurora-glass-material="liquid"][data-aurora-lg-mode="element"] [data-aurora-lg="before"][data-aurora-lg-ready="true"]:not(.aurora-material-pill)::before,
+  html:root.cgpt-ambient-on[data-aurora-glass-material="liquid"][data-aurora-lg-mode="element"] [data-aurora-lg="after"][data-aurora-lg-ready="true"]:not(.aurora-material-pill)::after {
+    content: "" !important;
+    position: absolute !important;
+    inset: calc(var(--lg-m, 10px) * -1) !important;
+    z-index: -1 !important;
+    pointer-events: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background-color: transparent !important;
+    background-image: var(--lg-source, none) !important;
+    background-repeat: no-repeat !important;
+    background-size: auto !important;
+    background-position: var(--lg-pos, 0px 0px) !important;
+    filter: var(--lg-filter, none) !important;
+    clip-path: inset(var(--lg-m, 10px) round var(--lg-radius, 0px)) !important;
+  }
+
+  /* GPU-composited high-DPI Fresnel specular rim + chromatic caustic + live tint. */
+  html:root.cgpt-ambient-on[data-aurora-glass-material="liquid"][data-aurora-lg-mode="element"] [data-aurora-lg="both"][data-aurora-lg-ready="true"]:not(.aurora-material-pill)::after {
+    content: "" !important;
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: -1 !important;
+    pointer-events: none !important;
+    border-radius: inherit !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    filter: none !important;
+    background-color: transparent !important;
+    background-image:
+      var(--lg-rim, none),
+      linear-gradient(var(--lg-tint, transparent), var(--lg-tint, transparent)) !important;
+    background-repeat: no-repeat !important;
+    background-size: 100% 100%, 100% 100% !important;
+    background-position: 0 0, 0 0 !important;
+  }
+
+  /* Chromium backdrop-filter SVG refraction path. */
+  html:root.cgpt-ambient-on[data-aurora-glass-material="liquid"][data-aurora-lg-mode="backdrop"] [data-aurora-lg="css"][data-aurora-lg-ready="true"] {
+    background: var(--lg-tint, transparent) !important;
+    border-color: transparent !important;
+    --aurora-backdrop-source: var(--lg-filter, blur(1.5px) saturate(1.32)) !important;
+    backdrop-filter: var(--aurora-backdrop-source) !important;
+    -webkit-backdrop-filter: var(--aurora-backdrop-source) !important;
+    box-shadow: var(--aurora-cast-glass) !important;
+  }
+
+  /* Clean fallback when both native pseudo-elements are occupied. */
+  html:root.cgpt-ambient-on[data-aurora-glass-material="liquid"][data-aurora-lg-mode="element"] [data-aurora-lg="css"][data-aurora-lg-ready="true"],
+  html:root.cgpt-ambient-on[data-aurora-glass-material="liquid"][data-aurora-lg-mode="fallback"] [data-aurora-lg="css"][data-aurora-lg-ready="true"] {
+    background:
+      linear-gradient(148deg, rgb(255 255 255 / 0.22) 0%, rgb(255 255 255 / 0.05) 26%, transparent 56%, rgb(255 255 255 / 0.12) 100%),
+      var(--lg-tint, transparent) !important;
+    border-color: transparent !important;
+    --aurora-backdrop-source: blur(1.5px) saturate(1.14) !important;
+    backdrop-filter: var(--aurora-backdrop-source) !important;
+    -webkit-backdrop-filter: var(--aurora-backdrop-source) !important;
+    box-shadow: var(--aurora-cast-glass) !important;
+  }
+
+  /* Quick Settings floating controls use Liquid Glass smoothly when enabled. */
+  html:root.cgpt-ambient-on[data-aurora-glass-material="liquid"] #cgpt-qs-panel[data-aurora-lg],
+  html:root.cgpt-ambient-on[data-aurora-glass-material="liquid"] #cgpt-qs-btn[data-aurora-lg] {
+    background: transparent !important;
+    border-color: transparent !important;
+  }
+}
+
+/* Suspend GPU/filter work on offscreen surfaces. */
+@layer aurora-visibility {
+  html:root.cgpt-ambient-on[data-aurora-glass-material="liquid"] [data-aurora-lg][data-aurora-offscreen]::before,
+  html:root.cgpt-ambient-on[data-aurora-glass-material="liquid"] [data-aurora-lg][data-aurora-offscreen]::after {
+    content: none !important;
+  }
+}

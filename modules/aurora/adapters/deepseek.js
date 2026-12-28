@@ -35,7 +35,7 @@
       avatar: '[data-testid="user-avatar"] img, .ds-avatar img, button[aria-label*="account" i] img',
       // The sticky composer includes a full-width fade and painted caveat.
       // They are layout paint, while the editor retains its own glass surface.
-      plane: '#root, #app, #root > div, #root > div > div:has(textarea.ds-scroll-area), #root > div > div > div:has(textarea.ds-scroll-area), #root :is(._871cbca, .d72636e2, ._0fcaa63), #root ._189b4a0 ._6ffc3c9, main, [data-testid="chat-container"]',
+      plane: '#root, #app, #root > div:not(.ds-modal-content, [role="dialog"]), #root > div > div:has(textarea.ds-scroll-area), #root > div > div > div:has(textarea.ds-scroll-area), #root :is(._871cbca, .d72636e2, ._0fcaa63), #root ._189b4a0 ._6ffc3c9, main, [data-testid="chat-container"]',
       toolbar: '.the-header, [data-testid="chat-header"], main > header',
       // The collapsed navigation groups its icons in one painted control.
       control: '#root ._5a20a69 .e5bf614e, #root .ds-input, #root .ds-button',

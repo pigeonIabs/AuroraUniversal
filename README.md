@@ -1,47 +1,35 @@
 # Aurora Universal
 
-Liquid glass and image or video backgrounds for AI websites. Built for Firefox.
+Aurora is a Firefox extension that adds translucent controls and custom backgrounds to eight AI websites.
 
-[![Aurora across eight websites](release/media/aurora-universal-launch.gif)](https://github.com/pigeonIabs/AuroraUniversal/releases/download/v1.0.1/aurora-universal-launch.mp4)
+[Install from Firefox Add-ons](https://addons.mozilla.org/firefox/addon/aurora-universal/) · [GitHub release 1.1.0](https://github.com/pigeonIabs/AuroraUniversal/releases/tag/v1.1.0) · [Release notes](release/RELEASE_NOTES.md)
 
-[![Space timelapse](release/media/aurora-space-timelapse.gif)](https://github.com/pigeonIabs/AuroraUniversal/releases/download/v1.0.1/aurora-space-timelapse.mp4)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="release/media/flat-chatgpt-northern-lights.webp">
+  <img src="release/media/flat-chatgpt-dawn.webp" alt="ChatGPT with Aurora’s Flat glass input box over a softly lit background" width="100%">
+</picture>
 
-[![Animated Gradient](release/media/aurora-animated-gradient.gif)](https://github.com/pigeonIabs/AuroraUniversal/releases/download/v1.0.1/aurora-animated-gradient.mp4)
+Aurora works on **ChatGPT, Claude, Gemini, Grok, Qwen, Google AI Studio, DeepSeek, and Hugging Face**. Qwen Coder shares your Qwen settings.
 
-<img src="release/media/gemini-northern-lights.webp" alt="Northern Lights on Gemini" width="49%"> <img src="release/media/claude-dawn.webp" alt="Dawn on Claude" width="49%">
-<img src="release/media/aistudio-ember.webp" alt="Ember on Google AI Studio" width="49%"> <img src="release/media/deepseek-ocean.webp" alt="Deep Ocean on DeepSeek" width="49%">
+## Set up your workspace
 
-## Features
+Open Aurora from the Firefox toolbar. Settings apply across sites by default. Select a website in the dropdown to customize it separately.
 
-- Glass transparency, light and dark themes, and bundled reading fonts
-- Automatically shared settings with individual website customizations
-- Image and video backgrounds, including files stored in your browser
-- Space, Northern Lights, Dawn, Ember, Deep Ocean, and other built-in backgrounds
-- Focus mode, cinema width, history blur, and sensitive text masking
-- Message queues and preferred models on supported chat pages
-- Separate controls for promotions, usage notices, and AI disclaimers
-- ChatGPT sponsored-placement hiding, enabled by default
+- Choose **Flat** glass, shown above, or **Liquid**. Adjust the tint and blur independently.
+- Pick a built-in scene or use your own image or video. Uploaded files stay in your browser.
+- Use [Quick Settings](release/media/flat-quick-settings.webp) to hide distractions, blur chat history, or mask sensitive text. Controls vary by site.
 
-Preferences use browser storage and Firefox Sync. Uploaded backgrounds stay local. [Privacy details](PRIVACY.md).
+<details>
+<summary>Compare the three Deep Ocean scenes on Qwen</summary>
 
-## Websites
+| Passage | Canopy | Drift |
+| :---: | :---: | :---: |
+| ![Light falling into an underwater canyon](release/media/flat-qwen-passage.webp) | ![Sunlight filtering through kelp](release/media/flat-qwen-canopy.webp) | ![A school of fish in open water](release/media/flat-qwen-drift.webp) |
 
-[ChatGPT](https://chatgpt.com) · [Claude](https://claude.ai) · [Gemini](https://gemini.google.com) · [Grok](https://grok.com) · [Qwen](https://chat.qwen.ai) · [Google AI Studio](https://aistudio.google.com) · [DeepSeek](https://chat.deepseek.com) · [Hugging Face](https://huggingface.co)
+</details>
 
-## Download
+## Try the GitHub build
 
-Get the release files from [GitHub Releases](https://github.com/pigeonIabs/AuroraUniversal/releases/latest). The development XPI is unsigned. [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/aurora-universal/) is awaiting review. [Release notes](release/RELEASE_NOTES.md).
+For a permanent install, use the signed version on Firefox Add-ons. To try the unsigned [GitHub build](https://github.com/pigeonIabs/AuroraUniversal/releases/latest) until Firefox restarts, download the `.xpi` file and open `about:debugging#/runtime/this-firefox`. Choose **Load Temporary Add-on** and select the file.
 
-## Install from source
-
-In Firefox, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `manifest.json`. Open a supported website, then use the Aurora toolbar button.
-
-To build an XPI with Python 3.9 or later, run this from the project folder.
-
-```sh
-python scripts/build_xpi.py
-```
-
-The package is written to `build/aurora-universal-1.0.1.xpi`. Standard Firefox requires a [Mozilla-signed package](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/) for permanent installation. Unsigned development packages require a browser configured to accept them.
-
-[Development](DEVELOPMENT.md) · [Privacy](PRIVACY.md) · [AGPLv3 license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+[Build from source](DEVELOPMENT.md) · [Privacy](PRIVACY.md) · [AGPLv3](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

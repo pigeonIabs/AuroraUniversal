@@ -1,9 +1,265 @@
 /* Shared material takes priority over provider and color-transformer paint.
  * Only existing Aurora paint owners are addressed. Scroll edges and offscreen
  * suspension retain their earlier important layers and native geometry. */
+:root {
+  --aurora-frost-tint: color-mix(in oklab, rgb(from var(--glass-bg) r g b) 48%, var(--aurora-wallpaper-tint, var(--glass-bg)));
+  --aurora-frost-fill: rgb(from var(--aurora-frost-tint) r g b / 0.36);
+  --aurora-opaque-frost-fill: rgb(from var(--aurora-frost-tint) r g b / 1);
+  --aurora-frost-brightness: 0.78;
+  --aurora-frost-backdrop: blur(clamp(24px, var(--aurora-glass-blur, 32px), 36px)) saturate(1.28) brightness(var(--aurora-frost-brightness));
+  --aurora-frost-reflection: linear-gradient(150deg, rgb(255 255 255 / 0.16), transparent 68%);
+}
+
+html:root.cgpt-ambient-on.cgpt-light-mode {
+  --aurora-frost-brightness: 1.08;
+}
+
+/* With blur disabled, keep floating labels readable with a wallpaper tint. */
+html:root.cgpt-ambient-on[data-aurora-zero-blur] {
+  --aurora-frost-fill: rgb(from var(--aurora-frost-tint) r g b);
+  --aurora-frost-backdrop: none;
+}
+
+@layer aurora-chat-actions {
+  /* The arrow's inner pill shrinks on hover while a response streams. The
+   * selection action does the reverse, painting on the box around the button.
+   * Keep one frosted surface for each, including in Liquid Glass mode. */
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] :is(
+    button[class~="group/scroll-to-bottom"]:has(> span.rounded-full),
+    [role="presentation"].pointer-events-auto.w-fit:is(.overflow-hidden, .rounded-lg.bg-surface-elevated-secondary) > button.rounded-none
+  ) {
+    --aurora-preserve-frost: 1;
+    background: transparent !important;
+    --darkreader-inline-bgcolor: transparent !important;
+    --darkreader-inline-bgimage: none !important;
+    --aurora-backdrop-source: initial !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+
+    &:not(:focus-visible) {
+      box-shadow: none !important;
+    }
+  }
+
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] :is(
+    button[class~="group/scroll-to-bottom"] > span.rounded-full,
+    button:is(
+      [data-testid="scroll-to-bottom-button"], [aria-label="Scroll down"], [aria-label="Scroll to bottom"],
+      .btn-secondary[class~="bg-token-bg-primary/65!"]:has(> [class~="group-data-stream-active/scroll-root:opacity-0"]),
+      .absolute.z-30.h-8.w-8.rounded-full.bg-token-main-surface-primary
+    ):not([class~="group/scroll-to-bottom"]:has(> span.rounded-full)),
+    [role="presentation"].pointer-events-auto.w-fit:is(.overflow-hidden, .rounded-lg.bg-surface-elevated-secondary):has(> button.rounded-none),
+    [popover][class*="_selectionPopover"] > .shadow-long.rounded-xl > button
+  ) {
+    --aurora-preserve-frost: 1;
+    /* Relative colors inherit the source alpha unless explicitly overridden.
+     * Keep the wallpaper tint and reflection even without compositor blur. */
+    --aurora-frost-fill: var(--aurora-opaque-frost-fill);
+    --aurora-overlay-fill: var(--aurora-frost-fill);
+    background: var(--aurora-frost-reflection), var(--aurora-overlay-fill) !important;
+    --darkreader-inline-bgcolor: var(--aurora-overlay-fill) !important;
+    --darkreader-inline-bgimage: var(--aurora-frost-reflection) !important;
+    border-color: var(--aurora-glass-border) !important;
+    --aurora-backdrop-source: initial !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+
+    &:not(:focus-visible, :has(:focus-visible)) {
+      --aurora-control-shadow: 0 3px 10px rgb(0 0 0 / 0.23);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--aurora-glass-border) 78%, white),
+        var(--aurora-cast-control) !important;
+    }
+
+    &:is(:hover, :focus-within), button[class~="group/scroll-to-bottom"]:hover > & {
+      --aurora-overlay-fill: color-mix(in srgb, var(--aurora-frost-fill) 89%, var(--theme-text-primary));
+    }
+  }
+}
+
+/* Claude renders model hints in portals. The Cowork intro and Settings
+ * also sit over readable text. Keep one wallpaper-tinted, opaque layer
+ * beneath their content, even with zero blur or Liquid Glass enabled. */
+@layer aurora-opaque-overlays {
+  /* Grok replaces the selected page inside one persistent Settings dialog.
+   * Sample the wallpaper directly so even clear glass hides the conversation. */
+  html:root.cgpt-ambient-on[data-aurora-site="grok"] :is(dialog, [role="dialog"]):has([data-settings-shell]) {
+    --aurora-preserve-frost: 1;
+    background: var(--aurora-frost-reflection), var(--aurora-page-header) !important;
+    --darkreader-inline-bgcolor: var(--aurora-opaque-frost-fill) !important;
+    color: var(--theme-text-primary) !important;
+    border-color: var(--aurora-glass-border) !important;
+    box-shadow: inset 0 0 0 1px var(--aurora-glass-border), var(--aurora-cast-glass) !important;
+    --aurora-backdrop-source: initial !important;
+    backdrop-filter: none !important;
+
+    /* A loading dialog can already have a live lens when Settings mounts. */
+    &:is([data-aurora-lg="both"], [data-aurora-lg="before"])::before,
+    &:is([data-aurora-lg="both"], [data-aurora-lg="after"])::after {
+      content: none !important;
+    }
+
+    & :is([data-settings-shell], [data-settings-shell] > div, [data-settings-scroll-viewport],
+           [data-settings-subpage], aside:has([data-settings-tab])) {
+      background: transparent !important;
+      --darkreader-inline-bgcolor: transparent !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+    }
+    & [data-settings-tab]:is([aria-current="true"], :hover, :focus-visible) {
+      background: var(--menu-item-hover) !important;
+    }
+  }
+
+  html:root.cgpt-ambient-on[data-aurora-site="claude"] :is(
+    [role="tooltip"]:not([data-radix-popper-content-wrapper] [data-side] *),
+    [data-cds="Tooltip"], [data-slot="tooltip-content"],
+    [data-radix-popper-content-wrapper] > [data-side]:has(> [role="tooltip"]),
+    [data-cds="SettingsDialog"], [data-testid="settings-dialog"],
+    :is(dialog[open], [role="dialog"], [aria-modal="true"]):is(
+      [aria-label="Settings" i], [aria-label*="Cowork" i], [data-testid*="cowork" i],
+      :has([role="tablist"][aria-orientation="vertical"], a[href^="/settings/"], [data-testid^="settings-"]),
+      :has([src*="cowork" i], [poster*="cowork" i], [data-testid*="cowork" i]),
+      :has(video, picture, .aspect-video):has(ul > li + li):not(:has(form))
+    ),
+    :is(.fixed, [data-base-ui-portal]) .overflow-hidden.rounded-2xl:has(
+      video, .aspect-video, [src*="cowork" i]
+    ):has(ul > li + li):not(dialog *, [role="dialog"] *)
+  ):not([hidden], [aria-hidden="true"], .sr-only, [data-aurora-plane]) {
+    --aurora-preserve-frost: 1;
+    --aurora-tooltip-fill: var(--aurora-opaque-frost-fill);
+    background: var(--aurora-frost-reflection), var(--aurora-opaque-frost-fill) !important;
+    --darkreader-inline-bgcolor: var(--aurora-opaque-frost-fill) !important;
+    --darkreader-inline-bgimage: var(--aurora-frost-reflection) !important;
+    color: var(--theme-text-primary) !important;
+    border-color: var(--aurora-glass-border) !important;
+    box-shadow: inset 0 0 0 1px var(--aurora-glass-border), var(--aurora-cast-glass) !important;
+    --aurora-backdrop-source: initial !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+
+    /* On larger windows, sample only the wallpaper, never the chat or
+     * other windows. Keep the compact tooltip's tint uniform for contrast. */
+    &:not([role="tooltip"], [data-cds="Tooltip"], [data-slot="tooltip-content"], [data-side]) {
+      background: var(--aurora-frost-reflection), var(--aurora-page-header) !important;
+    }
+
+    /* The intro's description can have its own solid fill below the video. */
+    &:has(video, picture, .aspect-video, [src*="cowork" i])
+      :is(div, section):has(> ul > li + li):not([data-aurora-surface]) {
+      background-color: transparent !important;
+      --darkreader-inline-bgcolor: transparent !important;
+    }
+
+    /* CDS puts tooltip text in a separate, always-dark color context. */
+    &:is([role="tooltip"], [data-cds="Tooltip"]) > [data-mode] {
+      color: var(--theme-text-primary) !important;
+      background-color: transparent !important;
+    }
+  }
+}
+
+/* Sample the local wallpaper behind Gemini's jump button. Avoid a second
+ * tinted pass through the inner Material button or the transcript text. */
+@layer aurora-chat-actions {
+  html:root.cgpt-ambient-on[data-aurora-site="gemini"] back-to-bottom-fab :is(
+    gem-icon-button, button:not(gem-icon-button *)
+  ) {
+    --aurora-preserve-frost: 1;
+    --aurora-control-shadow: 0 3px 10px rgb(0 0 0 / 0.23);
+    background: var(--aurora-page-header) !important;
+    border-color: var(--aurora-glass-border) !important;
+    --aurora-backdrop-source: initial !important;
+    backdrop-filter: none !important;
+    &:not(:focus-visible, :has(:focus-visible)) {
+      box-shadow: inset 0 0 0 1px var(--aurora-glass-border), var(--aurora-cast-control) !important;
+    }
+  }
+  html:root.cgpt-ambient-on[data-aurora-site="gemini"] back-to-bottom-fab gem-icon-button button {
+    background: transparent !important;
+    backdrop-filter: none !important;
+    &:not(:focus-visible) { box-shadow: none !important; }
+  }
+}
+
+@layer aurora-frosted-overlays {
+  html:root.cgpt-ambient-on[data-aurora-site="gemini"] :is(
+    search-window .search-window-container,
+    .mat-mdc-dialog-surface:has(:is(search-window, input[placeholder="Search chats" i], input[aria-label="Search chats" i])):not(:has(search-window .search-window-container)),
+    [role="dialog"]:has(:is(input[placeholder="Search chats" i], input[aria-label="Search chats" i])):not(:is(.mat-mdc-dialog-container, .mat-mdc-dialog-surface, .mat-mdc-dialog-surface *)):not(:has(.mat-mdc-dialog-surface, .search-window-container)),
+    gem-button[data-test-id="skip-button"] button
+  ) {
+    --aurora-overlay-fill: var(--aurora-frost-fill);
+    background: var(--aurora-frost-reflection), var(--aurora-overlay-fill) !important;
+    --darkreader-inline-bgcolor: var(--aurora-overlay-fill) !important;
+    --darkreader-inline-bgimage: var(--aurora-frost-reflection) !important;
+    border-color: var(--aurora-glass-border) !important;
+    box-shadow: inset 0 0 0 1px var(--aurora-glass-border), var(--aurora-cast-glass) !important;
+    --aurora-backdrop-source: var(--aurora-frost-backdrop) !important;
+    backdrop-filter: var(--aurora-backdrop-source) !important;
+    -webkit-backdrop-filter: var(--aurora-backdrop-source) !important;
+
+    &:is(button, gem-icon-button):hover {
+      --aurora-overlay-fill: color-mix(in srgb, var(--aurora-frost-fill) 91%, var(--theme-text-primary));
+    }
+  }
+
+  /* Claude can paint the selection action on the shell or on the button's
+   * own fill. Frost the single visible surface above the selected text. */
+  html:root.cgpt-ambient-on[data-aurora-site="claude"] [data-selection-tooltip]:not([data-selection-tooltip="false"]) {
+    &[class*="backdrop-blur"],
+    & > [class*="backdrop-blur"],
+    &:is(button, [role="button"]):not([class*="backdrop-blur"], :has(> [data-cds-part="paint"])),
+    &:is(button, [role="button"]):not([class*="backdrop-blur"]) > [data-cds-part="paint"],
+    &:not([class*="backdrop-blur"], :has(> [class*="backdrop-blur"])) :is(
+      :is(button, [role="button"]):not(:has(> [data-cds-part="paint"])),
+      :is(button, [role="button"]) > [data-cds-part="paint"]
+    ) {
+      --aurora-overlay-fill: var(--aurora-frost-fill);
+      background: var(--aurora-frost-reflection), var(--aurora-overlay-fill) !important;
+      --darkreader-inline-bgcolor: var(--aurora-overlay-fill) !important;
+      --darkreader-inline-bgimage: var(--aurora-frost-reflection) !important;
+      border-color: var(--aurora-glass-border) !important;
+      box-shadow: inset 0 0 0 1px var(--aurora-glass-border), var(--aurora-cast-glass) !important;
+      --aurora-backdrop-source: var(--aurora-frost-backdrop) !important;
+      backdrop-filter: var(--aurora-backdrop-source) !important;
+      -webkit-backdrop-filter: var(--aurora-backdrop-source) !important;
+
+      &:is(:hover, :focus-within), :is(button:hover, button:focus-visible, [role="button"]:hover) > & {
+        --aurora-overlay-fill: color-mix(in srgb, var(--aurora-frost-fill) 91%, var(--theme-text-primary));
+      }
+    }
+
+    &:is([class*="backdrop-blur"]) :is(button, [role="button"], [data-cds-part="paint"]),
+    & > [class*="backdrop-blur"] :is(button, [role="button"], [data-cds-part="paint"]) {
+      background: transparent !important;
+      --darkreader-inline-bgcolor: transparent !important;
+      --darkreader-inline-bgimage: none !important;
+    }
+  }
+
+  /* Search can supply its own native background inside a Material dialog. */
+  html:root.cgpt-ambient-on[data-aurora-site="gemini"] .mat-mdc-dialog-surface:has(search-window .search-window-container) {
+    background: transparent !important;
+    box-shadow: none !important;
+    --aurora-backdrop-source: initial !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  /* Keep the quoted passage readable even when another turn moves beneath it. */
+  html:root.cgpt-ambient-on[data-aurora-site="gemini"]
+    :is(user-query, input-area-v2) .submitted-quote-container {
+    background-color: var(--aurora-frost-fill) !important;
+    --darkreader-inline-bgcolor: var(--aurora-frost-fill) !important;
+    --aurora-backdrop-source: var(--aurora-frost-backdrop) !important;
+    backdrop-filter: var(--aurora-backdrop-source) !important;
+    -webkit-backdrop-filter: var(--aurora-backdrop-source) !important;
+  }
+}
+
 @layer aurora-conversation-title {
   /* Space renders its heading in a textarea inside a search-highlight wrapper. */
-  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] :is(
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"][data-aurora-space] :is(
     textarea:is([data-page-title] *, [class*="PageTitle-"]),
     [data-page-title] .relative.w-full.min-w-0:has(> textarea[class*="PageTitle-"])
   ) {
@@ -22,40 +278,25 @@
 
   /* In edge-scroll mode ChatGPT paints the toolbar child behind the title.
    * Clear that wrapper independently of the button and its menu. */
-  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"]
-    [data-app-shell-header-toolbar] > div:has(button.text-conversation-title.px-conversation-title-inline) {
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] [data-aurora-title-host="true"] {
     background-color: transparent !important;
   }
 
   /* Keep the title clear through native hover, open and responsive states.
    * Run ahead of glass ownership rules so transient fill never becomes glass. */
-  :is(
-    html:root.cgpt-ambient-on :is(
-      [data-aurora-toolbar], [data-aurora-surface="toolbar"], [data-app-shell-titlebar],
-      [data-app-shell-header-obstacle], header, [role="banner"], [data-testid="chat-header"]
-    ) :is(
-      [data-thread-title-trigger],
-      [data-testid="chat-title-trigger"], [data-testid="conversation-title-trigger"],
-      [data-testid="chat-title-button"], [data-testid="conversation-title-button"],
-      :is(button, [role="button"], summary):has(> :is(
-        [data-thread-title], [data-testid="chat-title"], [data-testid="conversation-title"],
-        [data-test-id="conversation-title"], .chat-title, .conversation-title
-      )),
-      [data-testid="chat-title"], [data-testid="conversation-title"],
-      [data-test-id="conversation-title"], .chat-title, .conversation-title
-    ),
-    html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] :is(
-      button.text-conversation-title.px-conversation-title-inline,
-      button[class~="px-1.75"][class~="font-[510]"]:has(> span.truncate + span[class~="size-3.5"]),
-      :is([data-app-shell-titlebar], [data-app-shell-header-obstacle], header#page-header)
-        button[aria-haspopup="menu"]:has(> span.truncate + span[class~="size-3.5"])
-    ),
-    html:root.cgpt-ambient-on[data-aurora-site="huggingface"] #app nav > div > [data-testid="chat-title"]
-  ):not(:where(
-    #app-shell-sidebar, #stage-slideover-sidebar, [data-aurora-surface="sidebar"],
-    [data-sidebar="sidebar"], [data-testid="sidebar"], [data-testid="desktop-sidebar"],
-    [role="menu"], [role="dialog"]
-  ) *) {
+  html:root.cgpt-ambient-on:not([data-aurora-site="grok"]) :is(
+    [data-thread-title-trigger],
+    [data-testid="chat-title-trigger"], [data-testid="conversation-title-trigger"],
+    [data-testid="chat-title-button"], [data-testid="conversation-title-button"],
+    [data-app-shell-titlebar] :is([data-testid="chat-title"], [data-testid="conversation-title"], [data-test-id="conversation-title"], .chat-title, .conversation-title),
+    header :is([data-testid="chat-title"], [data-testid="conversation-title"], [data-test-id="conversation-title"], .chat-title, .conversation-title)
+  ),
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] :is(
+    button.text-conversation-title.px-conversation-title-inline,
+    button[class~="px-1.75"][class~="font-[510]"],
+    [data-aurora-title-trigger="true"]
+  ),
+  html:root.cgpt-ambient-on[data-aurora-site="huggingface"] #app nav > div > [data-testid="chat-title"] {
     /* The saved-chat button uses secondary ghost paint. Clear its source
      * tokens as well as the recolored variants used by Dark Reader. */
     --color-background-secondary-ghost-hover: transparent !important;
@@ -86,8 +327,8 @@
   :is(
     html:root.cgpt-ambient-on :is(
       [role="tooltip"], [data-slot="tooltip-content"],
-      [data-side]:has(> [role="tooltip"]),
-      .bg-token-bg-tooltip[data-state*="open"], .bg-black[data-state*="open"],
+      [data-aurora-tooltip-host="true"],
+      .bg-token-bg-tooltip,
       .mat-mdc-tooltip-surface, .ds-tooltip
     ):is(
       [data-aurora-glass="true"], [data-aurora-discovered-surface="true"], [data-aurora-surface="menu"]
@@ -97,34 +338,28 @@
       [role="tooltip"][data-side][class~="bg-(--color-background-tooltip)"],
       [role="tooltip"][data-side][class~="bg-(--color-background-tooltip-classic)"]
     ),
-    /* The selection toolbar paints either the segmented box or its buttons. */
-    html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] :is(
-      .pointer-events-none.w-max:is(.fixed, .absolute)
-        [role="presentation"].pointer-events-auto.w-fit.rounded-lg.bg-surface-elevated-secondary:has(> button.rounded-none),
-      [popover][class*="_selectionPopover"] > .shadow-long.rounded-xl > button
-    )
-  ):not([data-aurora-plane]) {
-    --aurora-tooltip-tint: color-mix(in srgb, rgb(from var(--glass-bg) r g b) 70%, var(--aurora-glass-fill));
-    --aurora-tooltip-fill: var(--aurora-tooltip-tint);
+    html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] button[aria-label][class~="bg-black/20"].backdrop-blur-md.backdrop-brightness-75
+  ):not([data-aurora-plane], [hidden], [aria-hidden="true"], .sr-only) {
+    --aurora-tooltip-fill: var(--aurora-frost-fill);
     --darkreader-bg--aurora-tooltip-fill: var(--aurora-tooltip-fill) !important;
     --darkreader-inline-bgcolor: var(--aurora-tooltip-fill) !important;
-    --aurora-backdrop-source: blur(max(50px, var(--aurora-glass-blur, 50px))) !important;
-    background-color: var(--aurora-tooltip-fill) !important;
+    --darkreader-inline-bgimage: var(--aurora-frost-reflection) !important;
+    --aurora-backdrop-source: var(--aurora-frost-backdrop) !important;
+    background: var(--aurora-frost-reflection), var(--aurora-tooltip-fill) !important;
+    border-color: var(--aurora-glass-border) !important;
     backdrop-filter: var(--aurora-backdrop-source) !important;
     -webkit-backdrop-filter: var(--aurora-backdrop-source) !important;
 
-    /* Use a solid tint for labels and selection actions that cover text. */
-    &:where(
-      [data-aurora-site="chatgpt"] [role="tooltip"][data-side],
-      [data-aurora-site="chatgpt"] [role="presentation"].pointer-events-auto.w-fit,
-      [data-aurora-site="chatgpt"] [popover][class*="_selectionPopover"] > .shadow-long > button,
-      [data-aurora-zero-blur] *
-    ) {
-      --aurora-tooltip-fill: rgb(from var(--aurora-tooltip-tint) r g b);
+    /* Give the selection controls a brighter edge and a short shadow.
+     * Keep native focus rings available on the controls. */
+    &:is(button, [role="presentation"]):not(:focus-visible, :has(:focus-visible)) {
+      --aurora-control-shadow: 0 3px 10px rgb(0 0 0 / 0.23);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--aurora-glass-border) 78%, white),
+        var(--aurora-cast-control) !important;
     }
 
-    &:where([data-aurora-zero-blur] *) {
-      --aurora-backdrop-source: none !important;
+    &:is(button):is(:hover, :focus-visible) {
+      --aurora-tooltip-fill: color-mix(in srgb, var(--aurora-frost-fill) 89%, var(--theme-text-primary));
     }
 
     & [data-radix-popper-arrow] {
@@ -133,29 +368,189 @@
   }
 }
 
-@layer aurora-glass-material {
-  /* ChatGPT's newer renderer paints a marked span for Markdown inline code. */
+/* File and reply previews use the same wallpaper-tinted material in the
+ * composer and transcript. Keep the glass on the existing painted tile. */
+@layer aurora-composer-attachments {
   html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] :is(
-    [data-markdown-copy="inline-code"], .markdown code, .prose code
-  ):not(:where(pre *, [data-markdown-copy="code-block"] *, [data-aurora-code-block] *, [contenteditable] *)) {
-    background: var(--aurora-glass-fill) !important;
-    border-color: var(--aurora-glass-border) !important;
-    --darkreader-inline-bgcolor: var(--aurora-glass-fill) !important;
-    --aurora-control-shadow: 0 1px 3px rgb(0 0 0 / 15%);
-    box-shadow: var(--aurora-cast-control) !important;
+    [data-composer-attachments-row] :is(
+      .composer-attachment-surface.flex-col.bg-surface-secondary,
+      [data-composer-attachment-pill]
+    ),
+    span[class~="group/resource-card"].bg-surface-elevated.w-50,
+    :is([data-message-author-role], [data-turn-id], [data-testid^="conversation-turn-"])
+      .composer-attachment-surface[class~="group/resource-card"].bg-primary-soft-alpha
+  ) {
+    --aurora-attachment-tint: rgb(from var(--aurora-frost-tint) r g b / 0.23);
+    --aurora-attachment-fill: color-mix(in srgb, var(--aurora-glass-fill) 55%, var(--aurora-attachment-tint));
     --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
+    background-color: var(--aurora-attachment-fill) !important;
+    --darkreader-inline-bgcolor: var(--aurora-attachment-fill) !important;
     backdrop-filter: var(--aurora-backdrop-source) !important;
     -webkit-backdrop-filter: var(--aurora-backdrop-source) !important;
 
-    &:where(.cgpt-light-mode *) {
-      --aurora-control-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+    /* The composer already filters the backdrop for its attachments. */
+    &:where([data-composer-attachments-row] *) {
+      --aurora-backdrop-source: none !important;
     }
+
+    &.hover\:bg-surface-elevated:hover {
+      background-color: color-mix(in srgb, var(--aurora-attachment-fill) 92%, var(--theme-text-primary)) !important;
+      --darkreader-inline-bgcolor: color-mix(in srgb, var(--aurora-attachment-fill) 92%, var(--theme-text-primary)) !important;
+    }
+
+    &.ring-inset.ring-border {
+      --tw-ring-color: var(--aurora-glass-border) !important;
+    }
+
+    /* The filename strip has its own native fill over the larger tile. */
+    & > .bg-surface {
+      --aurora-attachment-caption-fill: rgb(from var(--aurora-frost-tint) r g b / 0.42);
+      background-color: var(--aurora-attachment-caption-fill) !important;
+      --darkreader-inline-bgcolor: var(--aurora-attachment-caption-fill) !important;
+    }
+  }
+}
+
+@layer aurora-glass-material {
+  /* Leave the wallpaper visible through the full-viewport pricing layers.
+     Frost belongs to the individual plan cards. */
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] {
+    /* Pricing is portaled outside the chat shell. Keep the shell mounted for
+       native focus restoration without painting it behind the dialog. */
+    &[data-aurora-pricing-overlay="open"]
+      :is(#root, #__next, #web-mobile-root):not([data-aurora-pricing-host]) {
+      opacity: 0 !important;
+    }
+
+    &:is([data-aurora-pricing-overlay], [data-aurora-chatgpt-pricing-page]) :is(
+      [data-codex-pricing-overlay],
+      main:has([data-pricing-comparison]):not(:has(main [data-pricing-comparison])),
+      [data-codex-pricing-overlay] main.h-full.bg-surface,
+      main > div:has(> [data-pricing-comparison]),
+      main > div:has(> [data-pricing-comparison]) > [data-testid="pricing-modal-footer"]
+    ) {
+      background: transparent !important;
+      --darkreader-inline-bgcolor: transparent !important;
+      --aurora-backdrop-source: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+
+    &[data-aurora-pricing-overlay] .codex-dialog-overlay:has(+ [data-codex-pricing-overlay]) {
+      --aurora-backdrop-source: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+
+    &:is([data-aurora-pricing-overlay], [data-aurora-chatgpt-pricing-page]) [data-pricing-comparison] {
+      --aurora-pricing-card-backdrop: blur(min(60px, calc(var(--aurora-glass-blur, 50px) * 1.2)));
+
+      & [data-pricing-plan] > :is([data-pricing-column-content], div:has(> div + [data-pricing-column-content])) {
+        --aurora-backdrop-source: var(--aurora-pricing-card-backdrop) !important;
+        backdrop-filter: var(--aurora-backdrop-source) !important;
+        -webkit-backdrop-filter: var(--aurora-backdrop-source) !important;
+        --aurora-control-shadow: 0 3px 12px rgb(0 0 0 / 0.16);
+        box-shadow: var(--aurora-cast-control) !important;
+      }
+
+      & [data-pricing-column-content] {
+        --pricing-card-background: var(--aurora-glass-fill) !important;
+        --pricing-highlight-card-stops: var(--pricing-card-background), var(--pricing-card-background) !important;
+        --darkreader-bg--pricing-card-background: var(--pricing-card-background) !important;
+      }
+
+      /* A promotion header belongs to the card's painted outer wrapper. */
+      & [data-pricing-plan] > div:has(> div + [data-pricing-column-content]) {
+        background: var(--aurora-glass-fill) !important;
+        --darkreader-inline-bgcolor: var(--aurora-glass-fill) !important;
+
+        & > [data-pricing-column-content] {
+          --pricing-card-background: transparent !important;
+          --aurora-backdrop-source: none !important;
+          backdrop-filter: none !important;
+          -webkit-backdrop-filter: none !important;
+        }
+      }
+    }
+
+    &[data-aurora-zero-blur] [data-pricing-comparison] {
+      --aurora-pricing-card-backdrop: none;
+    }
+
+    /* Native purchase failures use the body-level toaster while the pricing
+       dialog is still mounted in its own viewport portal. */
+    &[data-aurora-pricing-overlay] .codex-toast-area:has(
+      [data-sonner-toast]:is([data-type="error"], :has(.bg-danger-surface, .bg-danger-solid))
+    ) {
+      z-index: max(60, var(--toast-z-index, 0)) !important;
+    }
+
+    &[data-aurora-chatgpt-pricing-page] {
+      & body > .bg-token-bg-primary.font-oai {
+        background-color: transparent !important;
+        --darkreader-inline-bgcolor: transparent !important;
+      }
+
+      & .font-oai .grid-rows-subgrid > :is(.rounded-t-md.border-t, .rounded-b-md.border-b).border-x {
+        background-color: var(--aurora-glass-fill) !important;
+        --darkreader-inline-bgcolor: var(--aurora-glass-fill) !important;
+        border-color: var(--aurora-glass-border) !important;
+        --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
+        backdrop-filter: var(--aurora-text-backdrop, var(--aurora-backdrop-source)) !important;
+        -webkit-backdrop-filter: var(--aurora-text-backdrop, var(--aurora-backdrop-source)) !important;
+      }
+    }
+  }
+
+  /* The native info toast paints on its content, inside Sonner's unstyled item. */
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] [data-sonner-toast] > :is(
+    div.inline-flex.rounded-xl:has(> .alert-root.bg-surface-elevated-secondary),
+    div.pointer-events-auto.inline-flex.rounded-2xl.border.border-subtle
+  ) {
+    background-color: var(--aurora-glass-fill) !important;
+    --darkreader-inline-bgcolor: var(--aurora-glass-fill) !important;
+    border-color: var(--aurora-glass-border) !important;
+    --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
+    backdrop-filter: var(--aurora-text-backdrop, var(--aurora-backdrop-source)) !important;
+    -webkit-backdrop-filter: var(--aurora-text-backdrop, var(--aurora-backdrop-source)) !important;
+
+    & > .alert-root.bg-surface-elevated-secondary {
+      background-color: transparent !important;
+      --darkreader-inline-bgcolor: transparent !important;
+    }
+  }
+
+  /* Questionnaire actions use the native Button material, including its
+   * hover and press paint on ::before and independent focus ring. */
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] [data-dil-source-message-id]
+    button[data-d-component="button"][data-variant="solid"][data-color="primary"] {
+    --button-background-color: var(--aurora-glass-fill) !important;
+    --button-background-color-hover: color-mix(in srgb, var(--aurora-glass-fill) 88%, var(--theme-text-primary)) !important;
+    --button-background-color-active: color-mix(in srgb, var(--aurora-glass-fill) 80%, var(--theme-text-primary)) !important;
+    --button-text-color: var(--theme-text-primary) !important;
+    --button-text-color-hover: var(--theme-text-primary) !important;
+    --darkreader-bg--button-background-color: var(--button-background-color) !important;
+    --darkreader-bg--button-background-color-hover: var(--button-background-color-hover) !important;
+    --darkreader-bg--button-background-color-active: var(--button-background-color-active) !important;
+    --darkreader-text--button-text-color: var(--button-text-color) !important;
+    --darkreader-text--button-text-color-hover: var(--button-text-color-hover) !important;
+  }
+
+  /* Inline Markdown uses its native paint box and a light edge over the wallpaper. */
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] :is([data-markdown-copy="inline-code"], .markdown :is(p, li, td, th, blockquote, h1, h2, h3, h4) code, .prose :is(p, li, td, th, blockquote, h1, h2, h3, h4) code),
+  html:root.cgpt-ambient-on[data-aurora-site="gemini"] :is(model-response, .markdown-main-panel) :is(p, li, td, th) code,
+  html:root.cgpt-ambient-on[data-aurora-site="claude"] :is(.standard-markdown, .progressive-markdown, .prose) :is(p, li, td, th) code {
+    --aurora-inline-code-fill: color-mix(in srgb, var(--aurora-glass-fill) 78%, rgb(from var(--aurora-frost-tint) r g b / 0.25));
+    background: var(--aurora-inline-code-fill) !important;
+    border-color: var(--aurora-glass-border) !important;
+    --darkreader-inline-bgcolor: var(--aurora-inline-code-fill) !important;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--aurora-glass-border) 60%, transparent) !important;
   }
 
   /* The media lightbox and the image preview dialog have their own scrims.
    * In a modal preview the scrim supplies the only full-size glass surface. */
-  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] :is(
-    [data-testid="modal-image-gen-lightbox"],
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] [data-testid="modal-image-gen-lightbox"],
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"][data-aurora-image-preview] :is(
     .codex-dialog-overlay:has(+ [role="dialog"] [data-testid="image-preview-dismiss-area"]),
     [role="dialog"][class~="!bg-black/90"]:has([data-testid="image-preview-dismiss-area"]):not(.codex-dialog-overlay + *)
   ) {
@@ -165,7 +560,7 @@
     -webkit-backdrop-filter: var(--aurora-text-backdrop, var(--aurora-backdrop-source)) !important;
   }
 
-  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"]
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"][data-aurora-image-preview]
     .codex-dialog-overlay + [role="dialog"]:has([data-testid="image-preview-dismiss-area"]) {
     background: transparent !important;
     --aurora-backdrop-source: initial !important;
@@ -173,9 +568,34 @@
     -webkit-backdrop-filter: none !important;
   }
 
+  /* The image editor's floating Chat can paint on the native floating frame
+   * or an island containing the chat surface. The frame can also be portaled
+   * alongside the image tab. Match its own paint rather than the tab or form. */
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"][data-aurora-image-lightbox] :is(
+    [data-app-shell-tab-panel-controller][data-tab-id^="image:"]:not([inert], [aria-hidden="true"]) [class*="floatingSurface-"],
+    [data-floating-chat-surface],
+    :is([class*="floatingSurface-"], .rounded-2xl):has(> [data-floating-chat-surface], > div > [data-floating-chat-surface]),
+    [class*="floatingSurface-"]:has([data-floating-chat-surface]) .pointer-events-none.absolute[class*="floatingSurface-"]
+  ):is(.bg-surface-elevated-secondary, .bg-surface-canvas) {
+    background-color: var(--aurora-glass-fill) !important;
+    --darkreader-inline-bgcolor: var(--aurora-glass-fill) !important;
+    --tw-ring-color: var(--aurora-glass-border) !important;
+    --tw-shadow: var(--aurora-cast-glass) !important;
+    --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
+    backdrop-filter: var(--aurora-text-backdrop, var(--aurora-backdrop-source)) !important;
+    -webkit-backdrop-filter: var(--aurora-text-backdrop, var(--aurora-backdrop-source)) !important;
+
+    & [data-composer-surface-variant] {
+      --composer-layout-surface-background: transparent !important;
+      --composer-layout-surface-backdrop-filter: none !important;
+      --composer-layout-surface-shadow: none !important;
+      --darkreader-bg--composer-layout-surface-background: transparent !important;
+    }
+  }
+
   /* The current shell paints the pane and the tab stack with the same token.
    * Use the outer painted element when both contain the active image tab. */
-  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"]
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"][data-aurora-image-tab]
     [class~="bg-[var(--app-shell-panel-background,var(--color-surface))]"]:has(
       [data-app-shell-tab-panel-controller][data-tab-id^="image:"]:not([inert], [aria-hidden="true"])
     ):not([data-app-shell-pane-frame], [data-app-shell-pane-frame] *) {
@@ -192,25 +612,75 @@
     }
   }
 
-  /* The sticky header and its strip above the scroll edge share the panel glass. */
-  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] [class~="group/summary-panel"]
-    section > header.sticky.bg-surface-elevated-secondary,
-  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] [class~="group/summary-panel"]
-    section > header.sticky[class~="before:bg-surface-elevated-secondary"]::before {
-    background-color: var(--aurora-glass-fill) !important;
+  /* Shopping and entity views can repaint the whole summary panel inside
+   * its glass frame. Clear only the content and scroll backgrounds. */
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"]
+    :is([data-summary-panel-variant], [class~="group/summary-panel"]) {
+    &[data-aurora-glass="true"] :is([data-shopping-panel-content], [data-testid="shopping-product-details"]),
+    &[data-aurora-glass="true"] :is(div, section, article):is(
+      .bg-surface, .bg-surface-secondary, .bg-surface-elevated-secondary
+    ):is(& > *, .h-full, .min-h-full, .flex-1, .overflow-y-auto, .overflow-auto):not(
+      [class*="rounded"], [data-aurora-glass], [data-aurora-native-control], [role="button"], [role="img"],
+      [data-entity-photos], :is(button, a, [role="button"], [role="img"], [data-entity-photos], [data-aurora-native-control]) *
+    ) {
+      background-color: transparent !important;
+      --darkreader-inline-bgcolor: transparent !important;
+    }
+
+    /* Keep the sticky header and its overhang tinted while scrolling. */
+    & section > header.sticky.bg-surface-elevated-secondary,
+    & section > header.sticky[class~="before:bg-surface-elevated-secondary"]::before,
+    & [class~="group/entity-header"].bg-surface:not([data-transparent="true"]) {
+      background-color: var(--aurora-glass-fill) !important;
+    }
+  }
+
+  /* The link covers the entire offer. Visit is a span inside it, so both
+   * states follow the link and share the shopping panel's glass backdrop. */
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] :is(
+    [data-testid="shopping-product-details"], [data-shopping-panel-content="product"],
+    [data-testid="modal-chat-screen-product-flyout"]
+  ) [class~="group/offer"] {
+    &:is(:hover, :focus-visible) {
+      background: var(--menu-item-hover) !important;
+      --darkreader-inline-bgcolor: var(--menu-item-hover) !important;
+    }
+    & span.inline-flex.rounded-full.bg-surface {
+      background: var(--aurora-glass-fill) !important;
+      --darkreader-inline-bgcolor: var(--aurora-glass-fill) !important;
+      color: var(--theme-text-primary) !important;
+      border-color: var(--aurora-glass-border) !important;
+    }
   }
 
   /* The titlebar's New Chat action paints its base fill on this wrapper.
    * The pencil paths also identify the action when its label is localized. */
-  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] [data-app-shell-titlebar]
-    div.rounded-lg.bg-surface:has(
-      > button.rounded-lg[aria-label="New chat" i],
-      > button.rounded-lg[aria-label] svg path:is([d^="M8.16675 2.50115"], [d^="M6.33325 1.80775"])
-    ) {
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] [data-aurora-new-chat-wrap="true"] {
     background-color: var(--aurora-glass-fill) !important;
     --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
     backdrop-filter: var(--aurora-text-backdrop, var(--aurora-backdrop-source)) !important;
     -webkit-backdrop-filter: var(--aurora-text-backdrop, var(--aurora-backdrop-source)) !important;
+
+    &:has(> button:enabled:not([aria-disabled="true"]):hover) {
+      background-color: color-mix(in srgb, var(--aurora-glass-fill), var(--theme-text-primary) 9%) !important;
+    }
+
+    & > button.rounded-lg {
+      background-color: transparent !important;
+      --darkreader-inline-bgcolor: transparent !important;
+      --aurora-backdrop-source: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+  }
+
+  /* The rail draws the current destination on its native button backplate. */
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"]
+    button[data-sidebar-destination="builtin:home"][data-variant="ghost"] {
+    --button-background-color: color-mix(in srgb, var(--aurora-glass-fill), var(--theme-text-primary) 9%) !important;
+    --button-background-color-active: color-mix(in srgb, var(--aurora-glass-fill), var(--theme-text-primary) 13%) !important;
+    --darkreader-bg--button-background-color: var(--button-background-color) !important;
+    --darkreader-bg--button-background-color-active: var(--button-background-color-active) !important;
   }
 
   /* The current project form paints the frame shared by the icon and input. */
@@ -241,7 +711,7 @@
 
   /* The pet upload dialog combines a description with a PNG/WebP sprite sheet.
    * The name input and the file input's native button each paint their own fill. */
-  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"]
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"][data-aurora-pet-dialog]
     :is([role="dialog"], dialog):has(textarea):has(input[type="file"][accept*="png" i][accept*="webp" i])
     :is(input:not([type]), input[type="text" i]) {
     background: var(--aurora-glass-fill) !important;
@@ -254,7 +724,7 @@
     }
   }
 
-  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] :is([role="dialog"], dialog):has(textarea)
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"][data-aurora-pet-dialog] :is([role="dialog"], dialog):has(textarea)
     input[type="file"][accept*="png" i][accept*="webp" i]::file-selector-button {
     background: var(--aurora-glass-fill) !important;
     border-color: var(--aurora-glass-border) !important;
@@ -263,7 +733,7 @@
     -webkit-backdrop-filter: var(--aurora-glass-backdrop, none) !important;
   }
 
-  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] :is([role="dialog"], dialog):has(textarea)
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"][data-aurora-pet-dialog] :is([role="dialog"], dialog):has(textarea)
     input[type="file"][accept*="png" i][accept*="webp" i]:enabled::file-selector-button:hover {
     background-color: color-mix(in srgb, var(--aurora-glass-fill), currentColor 12%) !important;
   }
@@ -301,16 +771,51 @@
     -webkit-backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important;
   }
 
+  /* In-conversation disclaimer and support banners own their outer card paint. */
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] :is(
+    div.flex.w-full.items-center.gap-6.rounded-2xl.border.text-sm:not(
+      [class*="bg-token-surface-error"], [class*="bg-orange-400"], [class*="bg-green-500"]
+    ),
+    [data-aurora-support-banner="true"]
+  ) {
+    background-color: var(--aurora-glass-fill) !important;
+    background-image: none !important;
+    --darkreader-inline-bgcolor: var(--aurora-glass-fill) !important;
+    --darkreader-inline-bgimage: none !important;
+    border-color: var(--aurora-surface-edge, var(--aurora-glass-border)) !important;
+    box-shadow: inset 0 0 0 1px var(--aurora-surface-edge, var(--aurora-glass-border)), var(--aurora-cast-glass) !important;
+    color: var(--theme-text-primary) !important;
+  }
+
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] [data-aurora-support-banner="true"] > div:not([data-aurora-glass="true"]) {
+    background: transparent !important;
+    --darkreader-inline-bgcolor: transparent !important;
+  }
+
+  /* The retry callout has a solid base and a separate decorative error wash. */
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"]
+    aside[role="alert"].isolate.rounded-md.border.bg-surface:has(
+      > [aria-hidden="true"].absolute.inset-0[class~="bg-background-danger-surface/20"]
+    ) {
+    background-color: var(--aurora-glass-fill) !important;
+    --darkreader-inline-bgcolor: var(--aurora-glass-fill) !important;
+    border-color: var(--aurora-glass-border) !important;
+
+    & > [aria-hidden="true"].absolute.inset-0[class~="bg-background-danger-surface/20"] {
+      background-color: transparent !important;
+      --darkreader-inline-bgcolor: transparent !important;
+    }
+  }
+
   /* Discovered surfaces keep native text, icons, clips and hit areas. */
   html:root.cgpt-ambient-on :is([data-aurora-discovered-surface="true"], [data-aurora-data-surface="true"]):not([data-aurora-plane]) {
     background-color: var(--aurora-glass-fill) !important;
+    --darkreader-inline-bgcolor: var(--aurora-glass-fill) !important;
+    --darkreader-inline-bgimage: none !important;
     box-shadow: inset 0 0 0 1px var(--aurora-surface-edge, transparent), var(--aurora-cast-glass) !important;
   }
 
-  html:root.cgpt-ambient-on :is([data-aurora-discovered-surface="true"], [data-aurora-data-surface="true"]):not([data-aurora-plane]):not(:where(
-    [data-aurora-discovered-surface], [data-aurora-data-surface], [data-aurora-glass], [data-aurora-code-block], [data-aurora-surface],
-    [data-aurora-image-viewer], [data-aurora-image-toolbar], [data-composer-surface-variant], .app-shell-left-panel
-  ) *) {
+  html:root.cgpt-ambient-on :is([data-aurora-discovered-surface="true"], [data-aurora-data-surface="true"]):not([data-aurora-plane], [data-aurora-nested="true"]) {
     --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
     backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important;
     -webkit-backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important;
@@ -327,24 +832,10 @@
     [data-aurora-image-top-control="true"], .app-shell-left-panel:not(:where(
       [data-app-shell-feature-navigation="true"] *, [data-slate-sidebar-peeking="true"]
     ))
-  ):not([data-aurora-plane]):not([data-aurora-image-viewer="clear"]):not(:where(
-    [role="switch"], [role="checkbox"], [role="radio"], [role="menuitemcheckbox"],
-    [role="menuitemradio"], [role="tab"], [role="option"], [role="tablist"],
-    [role="radiogroup"], [aria-checked], [aria-pressed], [aria-selected], [aria-current],
-    input:is([type="checkbox" i], [type="radio" i], [type="range" i]),
-    [data-state="checked"], [data-state="unchecked"], [data-state="on"], [data-state="off"],
-    [data-state="active"], [data-state="inactive"], [data-model-picker-power-slider],
-    [role="group"]:has(> .bg-background-mode-toggle-track)
-  )):not(:where(
-    [role="switch"], [role="checkbox"], [role="radio"], [role="menuitemcheckbox"],
-    [role="menuitemradio"], [role="tab"], [role="option"], [role="tablist"],
-    [role="radiogroup"], [aria-checked], [aria-pressed], [aria-selected], [aria-current],
-    input:is([type="checkbox" i], [type="radio" i], [type="range" i]),
-    [data-state="checked"], [data-state="unchecked"], [data-state="on"], [data-state="off"],
-    [data-state="active"], [data-state="inactive"], [data-model-picker-power-slider],
-    [role="group"]:has(> .bg-background-mode-toggle-track)
-  ) *) {
+  ):not([data-aurora-plane]):not([data-aurora-image-viewer="clear"]) {
     background: var(--aurora-glass-fill) !important;
+    --darkreader-inline-bgcolor: var(--aurora-glass-fill) !important;
+    --darkreader-inline-bgimage: none !important;
     border-color: var(--aurora-surface-edge, var(--aurora-glass-border)) !important;
   }
 
@@ -356,15 +847,7 @@
     [data-aurora-image-top-control="true"], .app-shell-left-panel:not(:where(
       [data-app-shell-feature-navigation="true"] *, [data-slate-sidebar-peeking="true"]
     ))
-  ):not([data-aurora-plane]):not([data-aurora-image-viewer="clear"]):not(:where(
-    [data-aurora-glass="true"], [data-aurora-code-block="true"], [data-aurora-surface],
-    [data-aurora-image-viewer="glass"], .app-shell-left-panel
-  ) :is([data-aurora-glass="true"], [data-aurora-code-block="true"], [data-aurora-surface])):not(:where([role="switch"], [role="checkbox"], [role="radio"],
-    [role="menuitemcheckbox"], [role="menuitemradio"], [role="tab"], [role="option"],
-    [role="tablist"], [role="radiogroup"], [aria-checked], [aria-pressed],
-    [aria-selected], [aria-current], [data-state="checked"], [data-state="unchecked"],
-    [data-state="on"], [data-state="off"], [data-state="active"], [data-state="inactive"],
-    [data-model-picker-power-slider], [role="group"]:has(> .bg-background-mode-toggle-track))) {
+  ):not([data-aurora-plane]):not([data-aurora-image-viewer="clear"]) {
     backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important;
     -webkit-backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important;
   }
@@ -381,26 +864,14 @@
   /* The footer's flexible layout wrappers can span the empty space before the
    * send control. They are not a separate surface, even when paint discovery
    * encounters them while the composer changes between layout states. */
-  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] [data-composer-footer-responsive]:has(button:is(
-    [data-testid="send-button"], [data-testid="stop-button"], [data-testid*="stop-generating"],
-    [aria-label="Send prompt" i], [aria-label="Send message" i], [aria-label="Send" i],
-    [aria-label="Stop generating" i], [aria-label="Stop streaming" i], [aria-label="Stop response" i], [aria-label="Stop" i],
-    [aria-label="Start Voice" i]
-  )),
-  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] [data-composer-footer-responsive] :is(div, span):has(button:is(
-    [data-testid="send-button"], [data-testid="stop-button"], [data-testid*="stop-generating"],
-    [aria-label="Send prompt" i], [aria-label="Send message" i], [aria-label="Send" i],
-    [aria-label="Stop generating" i], [aria-label="Stop streaming" i], [aria-label="Stop response" i], [aria-label="Stop" i],
-    [aria-label="Start Voice" i]
-  )) {
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] [data-composer-footer-responsive],
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] [data-composer-footer-responsive] > :is(div, span):not([data-aurora-glass="true"]) {
     background: transparent !important;
     box-shadow: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
 
-  html:root.cgpt-ambient-on [data-aurora-library-header="true"]::before,
-  html:root.cgpt-ambient-on [data-sticky="true"]:has(#plugins-store-page-search)::before,
   html:root.cgpt-ambient-on :is(#stage-slideover-sidebar, .stage-sidebar-pure-surface)::before {
     background: var(--aurora-glass-fill) !important;
     backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important;
@@ -408,3 +879,15 @@
   }
 }
 
+/* Prevent stacked GPU backdrop-filter passes on controls inside an already-blurred
+ * outer glass surface (tagged in glass.js) and hidden quick-settings panels. */
+html:root.cgpt-ambient-on [data-aurora-nested],
+html:root.cgpt-ambient-on .app-shell-left-panel [role="status"].group.isolate,
+html:root.cgpt-ambient-on #cgpt-qs-panel[data-state="closed"] {
+  --aurora-backdrop-source: initial !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html:root.cgpt-ambient-on [data-aurora-nested] {
+  box-shadow: inset 0 0 0 1px var(--aurora-surface-edge, var(--aurora-glass-border)) !important;
+}

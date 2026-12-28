@@ -260,6 +260,15 @@
   "quickSettingsLabelVoiceColor": {
     "message": "Color de voz"
   },
+  "labelGlassMaterial": {
+    "message": "Tipo de cristal"
+  },
+  "glassMaterialFlat": {
+    "message": "Plano"
+  },
+  "glassMaterialLiquid": {
+    "message": "Líquido"
+  },
   "labelGlassStyle": {
     "message": "Estilo de cristal"
   },
@@ -547,6 +556,15 @@
   },
   "tooltipHideAIWarnings": {
     "message": "Ocultar los avisos de precisión y contenido generado por IA en todos los sitios compatibles"
+  },
+  "bgOceanPassage": {
+    "message": "Paso"
+  },
+  "bgOceanCanopy": {
+    "message": "Dosel"
+  },
+  "bgOceanDrift": {
+    "message": "Deriva"
   },
   "bgPresetOptionDeepOcean": {
     "message": "Océano profundo"

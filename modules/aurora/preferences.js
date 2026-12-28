@@ -4,6 +4,7 @@
   const A = (window.AuroraExt = window.AuroraExt || {});
   const defaults = Object.freeze({
     legacyComposer: false,
+    glassMaterial: 'liquid',
     appearance: 'clear',
     glassIntensity: 100,
     glassUserMessages: true,
@@ -18,6 +19,7 @@
     queueWhileGenerating: false,
     customBgUrl: '',
     customBgDataKey: 'customBgData',
+    deepOceanVariant: 'passage',
     backgroundBlur: '50',
     motionBackgroundBlur: '0',
     backgroundScaling: 'cover',
@@ -56,6 +58,13 @@
     __northern_lights__: 'northern-lights', __dawn__: 'dawn',
     __ember__: 'ember', __deep_ocean__: 'deep-ocean'
   });
+  const deepOceanVariants = Object.freeze(['passage', 'canopy', 'drift']);
+  function normalizeDeepOceanVariant(value) {
+    return deepOceanVariants.includes(value) ? value : defaults.deepOceanVariant;
+  }
+  function normalizeGlassMaterial(value) {
+    return value === 'flat' ? 'flat' : 'liquid';
+  }
   function normalizeBackground(value = '') {
     return typeof value === 'string' && value.startsWith('https://img.freepik.com/free-photo/abstract-luxury-gradient-blue-background-smooth-dark-blue-with-black-vignette-studio-banner_1258-54581.jpg')
       ? '__deep_ocean__' : value;
@@ -87,7 +96,9 @@
   }
   function normalize(settings = {}) {
     return { ...defaults, ...settings, ...glassPatch(glassAmount(settings)),
+      glassMaterial: normalizeGlassMaterial(settings.glassMaterial),
       customBgUrl: normalizeBackground(settings.customBgUrl),
+      deepOceanVariant: normalizeDeepOceanVariant(settings.deepOceanVariant),
       defaultModel: normalizeDefaultModel(settings.defaultModel),
       disabledSites: normalizeSitePreference('disabledSites', settings.disabledSites),
       siteDefaultModels: normalizeSitePreference('siteDefaultModels', settings.siteDefaultModels) };
@@ -95,13 +106,15 @@
 
   function value(key, next) {
     if (next === undefined) next = defaults[key];
+    if (key === 'glassMaterial') return normalizeGlassMaterial(next);
     if (key === 'customBgUrl') return normalizeBackground(next);
+    if (key === 'deepOceanVariant') return normalizeDeepOceanVariant(next);
     return key === 'defaultModel' ? normalizeDefaultModel(next) : normalizeSitePreference(key, next);
   }
 
   const appearanceKeys = [
-    'appearance', 'glassIntensity', 'glassUserMessages', 'geminiBloom', 'customBgUrl',
-    'customBgDataKey', 'backgroundBlur', 'motionBackgroundBlur', 'backgroundScaling', 'customFont',
+    'glassMaterial', 'appearance', 'glassIntensity', 'glassUserMessages', 'geminiBloom', 'customBgUrl',
+    'customBgDataKey', 'deepOceanVariant', 'backgroundBlur', 'motionBackgroundBlur', 'backgroundScaling', 'customFont',
     'voiceColor', 'cuteVoiceUI', 'disableAnimations', 'autoContrast'
   ];
   const siteKey = id => `siteAppearance:${id}`;
@@ -110,10 +123,11 @@
     .map(key => [key, settings[key]]));
   const globalKeys = ['extensionEnabled', 'disabledSites', 'siteDefaultModels', 'hasSeenWelcomeScreen'];
   const siteKeys = Object.keys(defaults).filter(key => !globalKeys.includes(key));
-  const settingGroups = [
-    ['appearance', 'glassIntensity'], ['customBgUrl', 'customBgDataKey'],
-    ...siteKeys.filter(key => !['appearance', 'glassIntensity', 'customBgUrl', 'customBgDataKey'].includes(key)).map(key => [key])
-  ];
+  // A private background carries its own artwork selection. Changing variants
+  // on that site must not change the shared Deep Ocean background elsewhere.
+  const pairedSettings = [['appearance', 'glassIntensity'], ['customBgUrl', 'customBgDataKey', 'deepOceanVariant']];
+  const settingGroups = [...pairedSettings,
+    ...siteKeys.filter(key => !pairedSettings.some(group => group.includes(key))).map(key => [key])];
   const pickSiteSettings = settings => Object.fromEntries(siteKeys
     .filter(key => settings?.[key] !== undefined).map(key => [key, settings[key]]));
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -180,7 +194,8 @@
     });
   }
 
-  A.preferences = { defaults, normalize, value, normalizeDefaultModel, normalizeSitePreference, glassAmount, glassPatch,
+  A.preferences = { defaults, normalize, value, normalizeDefaultModel, normalizeSitePreference, normalizeGlassMaterial, glassAmount, glassPatch,
     appearanceKeys, siteKeys, siteKey, pickAppearance, pickSiteSettings, siteOverrides, planSettings,
-    resolve, applyChanges, diff, save, siteIds: SITE_IDS, scenicBackgrounds, normalizeBackground, backgroundKind, blurRadius };
+    resolve, applyChanges, diff, save, siteIds: SITE_IDS, scenicBackgrounds, normalizeBackground, backgroundKind, blurRadius,
+    deepOceanVariants, normalizeDeepOceanVariant };
 })();

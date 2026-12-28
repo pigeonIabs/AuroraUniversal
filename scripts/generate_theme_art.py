@@ -1,7 +1,7 @@
 """Bake atmospheric artwork, including the continuous Northern Lights startup frame."""
 import argparse
-import json
-import re
+import subprocess
+from io import BytesIO
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -205,51 +205,21 @@ def ember():
 
 
 def deep_ocean():
-    # The exact t=18 field from deep-ocean-painter.js, rendered deterministically for
-    # startup, reduced-resource fallback, and gallery thumbnails. No image input.
-    t = 18
-    x = (np.arange(W, dtype=np.float32) + .5) / W
-    y = (np.arange(H, dtype=np.float32) + .5) / H
-    px, py = np.meshgrid(x, y)
-    skylight = .90 + .06*np.sin(px*4.3+.8)
-    depth = np.exp(-py * 2.8) * skylight
-    low = np.array([.008, .027, .049], dtype=np.float32)
-    high = np.array([.025, .115, .159], dtype=np.float32)
-    water = low + (high - low) * depth[..., None]
-    light = np.zeros((H, W), dtype=np.float32)
-    field_source = (ROOT / 'modules/aurora/deep-ocean-painter.js').read_text(encoding='utf-8')
-    field_match = re.search(r'const beams = (\[.*?\]);', field_source, re.S)
-    if not field_match:
-        raise ValueError('Deep Ocean surface samples are missing')
-    beams = json.loads(field_match.group(1))
-    for origin, slope, width, power, phase in beams:
-        sweep = .014*np.sin(t*.43+phase) + .006*np.sin(t*.71+phase*1.7)
-        angle = slope + .040*np.sin(t*.27+phase) + .018*np.sin(t*.49+phase*2.1)
-        focus = 1 + .18*np.sin(t*.46+phase*1.3)
-        spread = width * focus * (.65 + py * .72)
-        q = (px - origin - sweep - py * angle) / spread
-        feather = np.exp(-q*q) * .72 + np.exp(-q*q*.18) * .28
-        illumination = .86 + .19*np.sin(t*.51+phase) + .07*np.sin(t*.89+phase*2.3)
-        striation = .90 + .13*np.sin(q*2.7-t*.70+phase) + .05*np.sin(q*6.1+t*.94+phase*1.8)
-        light += feather * illumination * striation * power * np.exp(-py*2.7)
-    radiance = light[..., None] * np.array([.28, .62, .68], dtype=np.float32)
-    radiance += (skylight*np.exp(-py*5))[..., None] * np.array([.018, .047, .052], dtype=np.float32)
-    rgb = 1 - (1-water)*(1-radiance)
-    frac = lambda value: value - np.floor(value)
-    grain = frac(52.9829189 * frac((px*W)*.06711056 + (H-py*H)*.00583715)) - .5
-    rgb = np.clip(rgb + grain[..., None]/255, 0, 1)
-    artwork = Image.fromarray(np.uint8(rgb*255 + .5))
+    # Draw the first frame with the live, seeded painter. Lossless encoding
+    # preserves the very low contrast color steps and the fine grain.
     OUT.mkdir(parents=True, exist_ok=True)
-    # Lossless storage retains the dither in these very smooth dark gradients.
-    artwork.save(OUT / 'deep-ocean-base.webp', lossless=True, method=6)
-    thumb = artwork.resize((384, 216), Image.Resampling.LANCZOS)
-    for suffix in ('preview', 'base-thumb'):
-        thumb.save(OUT / f'deep-ocean-{suffix}.webp', lossless=True, method=6)
-    for suffix in ('light', 'light-thumb'):
-        obsolete = OUT / f'deep-ocean-{suffix}.webp'
-        if obsolete.exists():
-            obsolete.unlink()
-    print('Rendered deep-ocean from the authored light-field equations', flush=True)
+    for variant in ('passage', 'canopy', 'drift'):
+        stem = 'deep-ocean' if variant == 'passage' else f'deep-ocean-{variant}'
+        frame = subprocess.run(
+            ['node', str(ROOT / 'scripts/render_deep_ocean.cjs'), variant],
+            cwd=ROOT, check=True, stdout=subprocess.PIPE)
+        with Image.open(BytesIO(frame.stdout)) as artwork:
+            artwork.save(OUT / f'{stem}-base.webp', lossless=True, method=6)
+            thumb = artwork.resize((384, 216), Image.Resampling.LANCZOS)
+            thumb.save(OUT / f'{stem}-preview.webp', lossless=True, method=6)
+            if variant == 'passage':
+                thumb.save(OUT / 'deep-ocean-base-thumb.webp', lossless=True, method=6)
+        print(f'Rendered Deep Ocean {variant}', flush=True)
 
 
 if __name__=='__main__':

@@ -1,5 +1,4 @@
-/* A message may paint its own shadow. Its children and pseudo-elements keep
- * their own independent cast decisions. */
+/* A native fallback affects only the element that takes it. */
 @property --aurora-cast-glass {
   syntax: "*";
   inherits: false;
@@ -23,9 +22,21 @@
   --aurora-cast-control: 0 0 0 -105px transparent;
   --aurora-cast-detail: 0 0 0 -106px transparent;
   --aurora-cast-switch: 0 0 0 -107px transparent;
+  /* Intentionally invisible. The renderer reads -108px and paints outside
+   * ChatGPT's clipped turns. Replacing this with a real shadow brings back
+   * the straight cut at the bubble edge. See scripts/check_shadow_clipping.cjs. */
+  --aurora-cast-message: 0 0 0 -108px transparent;
+}
+
+/* ChatGPT casts message shadows in its scroll-content plane. */
+html.cgpt-ambient-on:not([data-aurora-site="chatgpt"]) [data-aurora-surface="message"],
+html.cgpt-ambient-on[data-aurora-site="claude"] [class~="bg-[var(--cds-bg-user-message)]"] {
+  --aurora-cast-glass: var(--aurora-glass-shadow);
+  --aurora-cast-control: var(--aurora-control-shadow, 0 0 transparent);
 }
 
 #aurora-glass-shadows::backdrop {
+  display: none !important;
   background: none !important;
   pointer-events: none !important;
 }

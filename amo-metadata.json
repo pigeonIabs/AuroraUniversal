@@ -3,10 +3,10 @@
     "en-US": "Aurora Universal"
   },
   "summary": {
-    "en-US": "Liquid glass and image or video backgrounds for AI websites. Built for Firefox."
+    "en-US": "Glass themes, custom backgrounds, and privacy controls for eight AI websites."
   },
   "description": {
-    "en-US": "Liquid glass with adjustable transparency, light and dark themes, bundled fonts, and image or video backgrounds. Includes focus mode, cinema width, history blur, sensitive text masking, message queues, and preferred models where supported. Separate controls hide promotions, usage notices, and AI disclaimers. Supports ChatGPT, Claude, Gemini, Grok, Qwen, Google AI Studio, DeepSeek, and Hugging Face. Preferences use browser storage and Firefox Sync. Uploaded backgrounds stay local."
+    "en-US": "Flat or Liquid glass with adjustable transparency, light and dark themes, bundled fonts, and image or video backgrounds. Includes focus mode, cinema width, history blur, sensitive text masking, message queues, and preferred models where supported. Separate controls hide promotions, usage notices, and AI disclaimers. Supports ChatGPT, Claude, Gemini, Grok, Qwen, Google AI Studio, DeepSeek, and Hugging Face. Preferences use browser storage and Firefox Sync. Uploaded backgrounds stay local."
   },
   "categories": [
     "appearance",
@@ -19,8 +19,8 @@
   "version": {
     "license": "AGPL-3.0-only",
     "release_notes": {
-      "en-US": "- Added Northern Lights, Dawn, and Ember backgrounds. Replaced Blue with Deep Ocean.\n- Enabled Aurora throughout all eight supported websites, including sign-in and welcome pages.\n- Added material support for ChatGPT's signed-out Octane layout.\n- Settings now stay shared until a website has its own customization, and matching values become shared again automatically.\n- Combined glass appearance into one Clear to Dimmed slider and added the selected background to the settings preview.\n- Added a full-frame launch demo featuring every website and built-in background."
+      "en-US": "Choose Flat or Liquid glass and switch between Passage, Canopy, and Drift in Deep Ocean. Qwen settings now apply to Qwen Coder (coder.qwen.ai). This release also fixes misplaced shadows, keeps Gemini conversations clear of the input box, and improves history blur on Grok."
     },
-    "approval_notes": "AGPL-3.0-only extension with readable JavaScript and CSS. No build-time transpilation, analytics, or remote executable code. unlimitedStorage supports local user-selected backgrounds within a 15 MB file limit. Host access applies site-specific appearance and features. License and third-party notices are included. Gecko ID is aurora-universal@pigeonlabs. Remote wallpaper loads directly from its provider."
+    "approval_notes": "AGPL-3.0-only extension with readable JavaScript and CSS. The build compiles the bundled Rust wallpaper renderer to WebAssembly and generates shadow selectors from CSS. See DEVELOPMENT.md. No analytics or remote executable code. unlimitedStorage supports local user-selected backgrounds within a 15 MB file limit. Host access applies site-specific appearance and features. License and third-party notices are included. Gecko ID is aurora-universal@pigeonlabs. Remote wallpaper loads directly from its provider."
   }
 }

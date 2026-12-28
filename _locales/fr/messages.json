@@ -116,6 +116,15 @@
   "tooltipDisableAnimations": {
     "message": "Désactiver les animations d'ouverture/fermeture du menu"
   },
+  "labelGlassMaterial": {
+    "message": "Type de verre"
+  },
+  "glassMaterialFlat": {
+    "message": "Plat"
+  },
+  "glassMaterialLiquid": {
+    "message": "Liquide"
+  },
   "labelGlassStyle": {
     "message": "Style de verre"
   },
@@ -547,6 +556,15 @@
   },
   "tooltipHideAIWarnings": {
     "message": "Masquer les avertissements sur la précision et le contenu généré par IA sur tous les sites compatibles"
+  },
+  "bgOceanPassage": {
+    "message": "Passage"
+  },
+  "bgOceanCanopy": {
+    "message": "Canopée"
+  },
+  "bgOceanDrift": {
+    "message": "Dérive"
   },
   "bgPresetOptionDeepOcean": {
     "message": "Océan profond"

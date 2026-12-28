@@ -19,6 +19,7 @@
   ].filter(Boolean).join(',');
   const hints = '[class*="disclaimer" i], [class*="caveat" i], [class*="risk-tip" i], [class*="risk_tip" i], [class*="ai-warning" i], [class*="ai-generated" i], [data-testid*="disclaimer" i], [data-test-id*="disclaimer" i], [data-testid*="ai-generated" i]';
   const protectedContent = [A.ownedUI,
+    '#app-shell-sidebar, nav, [role="navigation"], aside, header, [role="banner"], #history, [data-thread-user-message-navigation-content], article[data-turn]',
     'script, style, noscript, template, svg, pre, code, textarea, input, [contenteditable], [role="textbox"]',
     '[data-message-author-role], [data-message-id], [data-testid="user-message"], [data-testid="assistant-message"], [data-testid^="conversation-turn"], .prose, .markdown, .markdown-body, .md-render, .ds-markdown, .qwen-chat-message, .message-bubble, model-response, user-query, ms-chat-turn',
     A.site.workflow?.userMessage, A.site.selectors?.history, A.site.selectors?.noticeContent,
@@ -26,6 +27,7 @@
   const editable = 'script, style, noscript, template, pre, code, textarea, input, [contenteditable], [role="textbox"]';
   const shells = ['html, body, main, nav, form, [role="main"], [role="navigation"]', A.site.appRoot].filter(Boolean).join(',');
   const normalize = text => String(text || '').normalize('NFKC').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/\s+/g, ' ').trim();
+  const fastWarningHint = /(?:mistake|error|inaccura|accura|unreliable|reference|generat|fehler|erreur|ошиб|неточ|справоч|错误|錯誤|出错|出錯|参考|參考|間違|誤り|실수|misinformation|limitation)/i;
   // Wording is shared across providers. Native named components handle localized
   // versions while these patterns catch newly mounted or renamed disclaimer UI.
   const copy = [
@@ -40,11 +42,30 @@
     /\bAI\b[\s\S]{0,120}(?:known\s+(?:problems|limitations)|biased\s+generation|misinformation)/i,
   ];
   const matchesCopy = node => {
-    const text = normalize(node.textContent);
+    const raw = node.textContent || '';
+    if (!raw || raw.length > 750 || !fastWarningHint.test(raw)) return false;
+    const text = normalize(raw);
     return text.length > 0 && text.length <= 650 && copy.some(pattern => pattern.test(text));
   };
   const blocked = node => !node || !!node.closest(protectedContent);
   const safeNamed = node => !node.closest(A.ownedUI) && !node.closest(editable) && !node.querySelector(editable) && !node.matches(shells);
+  const taggedSet = new Set();
+  let snapshot = null;
+
+  function restoreSnapshot() {
+    if (!snapshot || snapshot.url !== location.href || snapshot.body !== document.body) {
+      snapshot = null;
+      return false;
+    }
+    const nodes = snapshot.nodes;
+    snapshot = null;
+    for (let i = 0; i < nodes.length; i++) {
+      if (!nodes[i].isConnected) continue;
+      A.utils.toggleAttribute(nodes[i], attribute, true);
+      taggedSet.add(nodes[i]);
+    }
+    return true;
+  }
 
   function owner(node) {
     if (!A.getSettings().hideAIWarnings || !node?.closest) return null;
@@ -53,15 +74,20 @@
     if (blocked(node)) return null;
     let result = null;
     for (let current = node, depth = 0; current && depth < 6; current = current.parentElement, depth++) {
-      if (blocked(current) || current.matches(shells) || current.childElementCount > 12 ||
-          current.querySelector('textarea, input, [contenteditable], pre, code, button, [role="button"]')) break;
-      if (matchesCopy(current)) { result = current; break; }
+      if (blocked(current) || current.matches(shells) || current.childElementCount > 12) break;
+      const raw = current.textContent || '';
+      if (raw.length > 750) break;
+      if (fastWarningHint.test(raw) && !current.querySelector('textarea, input, [contenteditable], pre, code, button, [role="button"]') && matchesCopy(current)) {
+        result = current;
+        break;
+      }
     }
     if (!result) return node.closest(tagged);
     // Collapse same-text wrappers so the disclaimer's native padding goes away.
+    const resultText = normalize(result.textContent);
     for (let parent = result.parentElement, depth = 0; parent && depth < 4; parent = result.parentElement, depth++) {
       if (blocked(parent) || parent.matches(shells) || parent.childElementCount !== 1 ||
-          normalize(parent.textContent) !== normalize(result.textContent) ||
+          normalize(parent.textContent) !== resultText ||
           parent.querySelector('button, input, textarea, [contenteditable]')) break;
       result = parent;
     }
@@ -70,15 +96,34 @@
 
   function tagElements(root = document, scanText = true) {
     if (!A.isActive() || !A.getSettings().hideAIWarnings) return;
+    // On long ChatGPT conversations, skip the protected transcript container entirely
+    // so full-page scans stay O(shell) instead of O(conversation length).
+    if (root === document && A.site.id === 'chatgpt') {
+      const transcript = document.querySelector('[data-thread-user-message-navigation-content]');
+      if (transcript && transcript.children.length > 6) {
+        for (let cur = transcript; cur && cur !== document.body; cur = cur.parentElement) {
+          const parent = cur.parentElement;
+          if (!parent) break;
+          for (let sib = parent.firstElementChild; sib; sib = sib.nextElementSibling) {
+            if (sib !== cur && sib.id !== (A.config?.ID || 'cgpt-ambient-bg')) tagElements(sib, scanText);
+          }
+        }
+        return;
+      }
+    }
     const candidates = new Set(A.utils.matchingElements(root, `${identified}, ${hints}, ${tagged}`));
     // A text replacement can change a warning above the changed branch.
     const nearest = root.closest?.(`${identified}, ${hints}, ${tagged}`);
     if (nearest) candidates.add(nearest);
     const changed = owner(root.nodeType === 3 ? root.parentElement : root);
     if (changed) candidates.add(changed);
-    for (const parent of scanText ? A.utils.textParentsOutside(root, protectedContent) : []) {
-      const warning = owner(parent);
-      if (warning) candidates.add(warning);
+    if (scanText) {
+      for (const parent of A.utils.textParentsOutside(root, protectedContent)) {
+        const raw = parent.textContent || '';
+        if (raw.length > 750 || !fastWarningHint.test(raw)) continue;
+        const warning = owner(parent);
+        if (warning) candidates.add(warning);
+      }
     }
     for (const node of candidates) {
       const known = node.matches(identified);
@@ -86,15 +131,26 @@
       // Ordinary answer text remains protected by the text-discovery boundary.
       const warning = safeNamed(node) && (known || ((!blocked(node) || node.matches(hints)) && matchesCopy(node)));
       A.utils.toggleAttribute(node, attribute, warning);
+      if (warning) taggedSet.add(node);
+      else taggedSet.delete(node);
     }
   }
 
   function untag() {
-    document.querySelectorAll(tagged).forEach(node => node.removeAttribute(attribute));
+    const nodes = [];
+    for (const node of taggedSet) {
+      if (node.isConnected) {
+        nodes.push(node);
+        node.removeAttribute(attribute);
+      }
+    }
+    snapshot = { url: location.href, body: document.body, nodes };
+    taggedSet.clear();
   }
   function apply() {
-    if (A.isActive() && A.getSettings().hideAIWarnings) tagElements();
-    else untag();
+    if (A.isActive() && A.getSettings().hideAIWarnings) {
+      if (!restoreSnapshot()) tagElements();
+    } else untag();
   }
   A.aiWarnings = { tagElements, changedOwner: owner, apply, untag };
 })();

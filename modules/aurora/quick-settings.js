@@ -34,6 +34,7 @@
     panel.querySelectorAll('.qs-row[data-setting] input[type="checkbox"]').forEach(input => {
       input.checked = !!settings[input.closest('.qs-row').dataset.setting];
     });
+    panel.querySelector('.aurora-material-toggle')?.syncMaterial(settings);
     panel.querySelector('.aurora-glass-control')?.syncGlass(settings);
   }
 
@@ -72,6 +73,10 @@
         populatePanel(panel);
         panel.setAttribute('data-state', 'open');
         btn.setAttribute('aria-expanded', 'true');
+        requestAnimationFrame(() => {
+          A.liquidGlass?.refresh?.(panel);
+          panel.querySelector('.aurora-material-toggle')?.refreshLens?.();
+        });
       };
       const closePanel = () => {
         panel.setAttribute('data-state', (getSettings().disableAnimations || matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'closed' : 'closing');
@@ -148,6 +153,18 @@
       return row;
     };
 
+    const materialRow = document.createElement('div');
+    materialRow.className = 'qs-row';
+    materialRow.dataset.setting = 'glassMaterial';
+    const materialLabel = document.createElement('span');
+    materialLabel.textContent = getMessage('labelGlassMaterial');
+    const materialSwitch = A.glassControl.createMaterialSwitch('qs-glass-material', settings, patch => {
+      Object.assign(getSettings(), patch);
+      A.rootFlags.apply();
+      A.preferences.save(patch);
+    });
+    materialRow.append(materialLabel, materialSwitch);
+
     const appearanceRow = document.createElement('div');
     appearanceRow.className = 'qs-row';
     appearanceRow.dataset.setting = 'appearance';
@@ -175,6 +192,7 @@
       createToggleRow('cinemaMode', 'labelCinemaMode'),
       createToggleRow('queueWhileGenerating', 'labelQueueWhileGenerating'),
       createSectionTitle('sectionAppearance'),
+      materialRow,
       appearanceRow,
       ...(A.sites.supports(A.site, 'geminiBloom') ? [createToggleRow('geminiBloom', 'labelGeminiBloom')] : [])
     );

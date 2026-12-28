@@ -1,5 +1,5 @@
-// Health renders its records in a sandbox document with a same-origin preview.
-// Share material settings only, scoped to first-party data pages.
+// ChatGPT renders interactive and data widgets in sandbox documents.
+// Share material settings only, scoped to active Aurora glass surfaces.
 (() => {
   'use strict';
 
@@ -15,51 +15,71 @@
   const tokenNames = Object.keys(TOKENS);
 
   function isSandbox(url) {
-    return url.protocol === 'https:' && !url.port && url.pathname === '/' &&
-      /^(?:(?:connector-id-)?[0-9a-f]{32}\.)?web-sandbox\.oaiusercontent\.com$/.test(url.hostname) &&
-      url.searchParams.get('app') === 'chatgpt';
+    return url.protocol === 'https:' && !url.port &&
+      /(?:^|\.)web-sandbox\.oaiusercontent\.com$/.test(url.hostname);
   }
 
   if (location.origin === CHATGPT) {
     const A = window.AuroraExt;
     const knownFrames = new Map();
     const scope = 'main, [data-app-shell-focus-area="main"], dialog, [role="dialog"]';
-    const message = '[data-message-id], [data-message-author-role]';
+    const dataPanel = '[role="tabpanel"], [data-app-shell-inline-page-header], [class~="@container/app-shell-detail-panel"], [data-side-pane-shell-rail], aside, dialog, [role="dialog"]';
 
     function send(frame) {
-      const src = new URL(frame.src, location.href);
+      let src;
+      try {
+        src = new URL(frame.src, location.href);
+      } catch {
+        knownFrames.delete(frame);
+        return;
+      }
       if (!isSandbox(src)) {
         knownFrames.delete(frame);
         return;
       }
       const root = document.documentElement;
-      const enabled = A.glass.isDataRoute() && root.classList.contains('cgpt-ambient-on') &&
-        frame.closest(scope) && !frame.closest(message);
+      // Record details can be portalled outside the main focus area. Only pass
+      // material settings to the same validated widget origin as the overview.
+      const readable = root.hasAttribute('data-aurora-health') && !!frame.closest(dataPanel);
+      const enabled = root.classList.contains('cgpt-ambient-on') && (readable || !!frame.closest(scope));
       if (!enabled && !knownFrames.has(frame)) return;
       const style = enabled ? getComputedStyle(root) : null;
       const tokens = style && Object.fromEntries(tokenNames.map(name => [name, style.getPropertyValue(name).trim()]));
-      const key = JSON.stringify(tokens);
-      if (knownFrames.get(frame) !== key) frame.contentWindow?.postMessage({ type: MATERIAL, tokens }, src.origin);
+      if (tokens && readable) {
+        const base = style.getPropertyValue('--theme-bg-color').trim();
+        tokens['--aurora-glass-fill'] = `color-mix(in srgb, ${base} 52%, ${tokens['--aurora-glass-fill']})`;
+      }
+      const key = JSON.stringify([tokens, readable]);
+      if (knownFrames.get(frame) !== key) frame.contentWindow?.postMessage({ type: MATERIAL, tokens, readable }, src.origin);
       if (enabled) knownFrames.set(frame, key);
       else knownFrames.delete(frame);
     }
 
     function sync() {
       for (const frame of knownFrames.keys()) if (!frame.isConnected) knownFrames.delete(frame);
-      if (A.glass.isDataRoute()) document.querySelectorAll('iframe[src]').forEach(send);
-      else knownFrames.forEach((_, frame) => send(frame));
+      if (document.documentElement.classList.contains('cgpt-ambient-on')) {
+        document.querySelectorAll('iframe[src]').forEach(send);
+      } else {
+        knownFrames.forEach((_, frame) => send(frame));
+      }
     }
 
     A.chatGPTDataWidgets = { sync };
     document.addEventListener('load', event => {
       if (event.target?.tagName !== 'IFRAME') return;
-      if (!knownFrames.delete(event.target) && !A.glass.isDataRoute()) return;
+      knownFrames.delete(event.target);
       send(event.target);
     }, true);
     window.addEventListener('message', event => {
-      if (!A.glass.isDataRoute() || event.data?.type !== READY) return;
+      if (event.data?.type !== READY) return;
       for (const frame of document.querySelectorAll('iframe[src]')) {
-        if (frame.contentWindow !== event.source || new URL(frame.src, location.href).origin !== event.origin) continue;
+        let origin;
+        try {
+          origin = new URL(frame.src, location.href).origin;
+        } catch {
+          continue;
+        }
+        if (frame.contentWindow !== event.source || origin !== event.origin) continue;
         knownFrames.delete(frame);
         send(frame);
         break;
@@ -74,8 +94,10 @@
   const GLASS = `[${PAINT}="glass"]`;
   const CAST = '--aurora-cast-glass';
   const paintTokens = [...tokenNames, CAST];
-  const PREVIEW = 'iframe#root';
+  const PREVIEW = 'iframe';
   const SURFACES = 'div, main, section, article, table, ul, li';
+  const PANEL_SURFACES = SURFACES + ', aside, header, footer, figure, ol, dl, fieldset, button';
+  const DATA_MARKS = 'svg, canvas, [role="meter"], [role="progressbar"], [role="slider"], [data-chart], [data-range], [aria-valuenow]';
   const NATIVE_CONTROLS = 'button, a, [role="img"], [role="switch"], [role="tablist"], [role="tab"], [role="option"], [aria-checked], [aria-pressed], [aria-selected], [contenteditable], [hidden], [aria-hidden="true"]';
   const CANVAS_CSS = ':root, body { background-color: transparent !important; }';
   const PREVIEW_CSS = `${CANVAS_CSS}
@@ -89,6 +111,7 @@
     }`;
 
   let tokens = null;
+  let readable = false;
   let canvasSheet = null;
   let pending = 0;
   const previews = new Map();
@@ -104,13 +127,13 @@
     doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter(item => item !== sheet);
   }
 
-  function detach(frame, state) {
+  function detach(key, state) {
     state.observer.disconnect();
     state.shadows.stop();
     removeSheet(state.doc, state.sheet);
     for (const node of state.marked) node.removeAttribute(PAINT);
     for (const name of paintTokens) state.root?.style.removeProperty(name);
-    previews.delete(frame);
+    previews.delete(key);
   }
 
   function solid(color) {
@@ -146,15 +169,27 @@
     }
     sheet.disabled = true;
     try {
-      for (const node of doc.body.querySelectorAll(SURFACES)) {
-        if (!node.firstElementChild || node.closest(NATIVE_CONTROLS)) continue;
+      for (const node of doc.body.querySelectorAll(readable ? PANEL_SURFACES : SURFACES)) {
+        if (!node.firstElementChild) continue;
+        const control = node.closest(NATIVE_CONTROLS);
+        if (control && !(readable && node === control && node.matches('button:not([aria-pressed], [aria-checked], [role], [hidden])'))) continue;
+        if (readable && node.closest(DATA_MARKS)) continue;
         const style = doc.defaultView.getComputedStyle(node);
-        if (style.display === 'none' || style.display === 'contents' || style.backgroundImage !== 'none' || !solid(style.backgroundColor)) continue;
+        if (style.display === 'none' || style.display === 'contents' || style.backgroundImage !== 'none') continue;
+        if (readable) {
+          // Range tracks, sparkline points and swatches can also be rounded
+          // divs. Only replace neutral panel-sized backplates, never their ink.
+          if (node.offsetWidth < 144 || node.offsetHeight < 40) continue;
+          const rgb = style.backgroundColor.match(/^rgba?\((\d+), (\d+), (\d+)/);
+          if (rgb && Math.max(...rgb.slice(1)) - Math.min(...rgb.slice(1)) > 32) continue;
+        }
+        if (!solid(style.backgroundColor)) continue;
         const rounded = ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].some(corner =>
           parseFloat(style[`border${corner}Radius`]) > 0);
         const bordered = ['Top', 'Right', 'Bottom', 'Left'].every(side => parseFloat(style[`border${side}Width`]) > 0);
         if (rounded || bordered) next.set(node, 'glass');
-        else if (shells.has(node)) next.set(node, 'canvas');
+        else if (shells.has(node) || node.parentElement === doc.body || shells.has(node.parentElement) ||
+            (readable && node.offsetWidth >= doc.documentElement.clientWidth * 0.9)) next.set(node, 'canvas');
       }
     } finally {
       sheet.disabled = false;
@@ -164,26 +199,41 @@
     state.marked = new Set(next.keys());
   }
 
+  function ensurePainted(key, doc) {
+    if (!doc?.defaultView || !doc.body) return;
+    let state = previews.get(key);
+    if (!state) {
+      const shadows = window.AuroraExt.createGlassShadows({ document: doc, selectors: { element: GLASS }, scrollContentShadows: true });
+      state = { doc, sheet: addSheet(doc, PREVIEW_CSS), observer: new MutationObserver(schedule),
+        marked: new Set(), shadows };
+      state.observer.observe(doc, { subtree: true, childList: true, attributes: true,
+        attributeFilter: ['class', 'style', 'hidden', 'aria-hidden', 'aria-checked', 'aria-pressed', 'aria-selected'] });
+      previews.set(key, state);
+      shadows.start();
+    }
+    paint(state);
+  }
+
   function updatePreviews() {
     pending = 0;
     if (!tokens) return;
-    for (const [frame, state] of previews) {
-      if (!frame.isConnected || frame.contentDocument !== state.doc) detach(frame, state);
-    }
+    const nestedFrames = [];
     for (const frame of document.querySelectorAll(PREVIEW)) {
-      const doc = frame.contentDocument;
-      if (!doc?.defaultView || !doc.body) continue;
-      let state = previews.get(frame);
-      if (!state) {
-        const shadows = window.AuroraExt.createGlassShadows({ document: doc, selectors: { element: GLASS }, anchorShadows: true });
-        state = { doc, sheet: addSheet(doc, PREVIEW_CSS), observer: new MutationObserver(schedule),
-          marked: new Set(), shadows };
-        state.observer.observe(doc, { subtree: true, childList: true, attributes: true,
-          attributeFilter: ['class', 'style', 'hidden', 'aria-hidden', 'aria-checked', 'aria-pressed', 'aria-selected'] });
-        previews.set(frame, state);
-        shadows.start();
+      try {
+        if (frame.contentDocument?.defaultView && frame.contentDocument.body) nestedFrames.push(frame);
+      } catch {}
+    }
+    for (const [key, state] of previews) {
+      if (key === document) {
+        if (nestedFrames.length) detach(key, state);
+      } else if (!key.isConnected || key.contentDocument !== state.doc) {
+        detach(key, state);
       }
-      paint(state);
+    }
+    if (nestedFrames.length) {
+      for (const frame of nestedFrames) ensurePainted(frame, frame.contentDocument);
+    } else {
+      ensurePainted(document, document);
     }
   }
 
@@ -198,6 +248,7 @@
     if (incoming && !tokenNames.every(name => typeof incoming[name] === 'string' &&
         incoming[name].length <= 1000 && CSS.supports(TOKENS[name], incoming[name]))) return;
     tokens = incoming;
+    readable = event.data.readable === true;
     if (tokens) {
       canvasSheet ??= addSheet(document, CANVAS_CSS);
       observer.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-preview-ready'] });

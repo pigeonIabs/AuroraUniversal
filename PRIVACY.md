@@ -1,6 +1,6 @@
 # Privacy
 
-Updated October 25, 2026.
+Updated December 28, 2026.
 
 Aurora Universal changes the appearance of supported AI websites. Its appearance, privacy, and workflow features run in your browser. Aurora has no analytics service and does not send conversations to an Aurora server.
 
@@ -23,6 +23,7 @@ Custom background URLs load directly from the selected provider. The default Cha
 | `storage` | Preferences and local background data |
 | `unlimitedStorage` | Uploaded images and videos within the 15 MB file limit |
 | Supported AI website hosts | Appearance and features on those websites |
+| `coder.qwen.ai` | Apply Qwen settings to the Qwen Coder workbench |
 | Gemini's Opal gallery hosts | Appearance inside the embedded Labs gallery |
 | ChatGPT's widget sandbox host | Glass on embedded Health and Finances panels |
 

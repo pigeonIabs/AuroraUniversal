@@ -116,6 +116,15 @@
   "tooltipDisableAnimations": {
     "message": "禁用菜单打开/关闭动画"
   },
+  "labelGlassMaterial": {
+    "message": "玻璃类型"
+  },
+  "glassMaterialFlat": {
+    "message": "平面"
+  },
+  "glassMaterialLiquid": {
+    "message": "液态"
+  },
   "labelGlassStyle": {
     "message": "玻璃样式"
   },
@@ -547,6 +556,15 @@
   },
   "tooltipHideAIWarnings": {
     "message": "在所有支持的网站上隐藏 AI 准确性和生成内容提示"
+  },
+  "bgOceanPassage": {
+    "message": "海峡"
+  },
+  "bgOceanCanopy": {
+    "message": "藻林"
+  },
+  "bgOceanDrift": {
+    "message": "漂流"
   },
   "bgPresetOptionDeepOcean": {
     "message": "深海"

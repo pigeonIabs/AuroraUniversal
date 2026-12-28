@@ -3,6 +3,7 @@
   'use strict';
   const A = window.AuroraExt;
   Object.assign(A.site, {
+    isCoder: location.hostname === 'coder.qwen.ai',
     appRoot: '#root',
     isSupportedRoute: () => true,
     isNewConversation: path => path === '/' || path === '/chat' || path === '/chat/',
@@ -36,4 +37,18 @@
       notice: '.ant-message-notice-content, .ant-notification-notice, .qwen-chat-v2-toast, .qwen-chat-v2-alert, .message-input-tip',
     },
   });
+
+  // Share Qwen's theme and material discovery. Coder also renders its own
+  // workbench, repository picker and preview panes outside the chat layout.
+  const s = A.site.selectors;
+  s.plane += ', .plugins-page, .plugin-page, .skills-page, .plugin-store, .plugin-store-content, .plugin-store-body, .skill-store, .skills-content, .plugins-content, .plugin-content';
+  s.panel += ', .plugin-card, .skill-card, .plugin-item-card, .skill-item-card, .template-panel, .image-template-panel, .video-template-panel, .explore-more-panel';
+  s.menu += ', .qwen-chat-v2-popover-inner, .video-settings-panel, .video-config-panel, .reference-popover';
+  if (A.site.isCoder) {
+    s.plane += ', #app, main, .ant-layout, .ant-layout-content, .coder-layout, .coder-layout-content, .coder-container, .coder-page, .chat-page, .chat-content, .workspace-layout, .welcome-page, .workspace-content, .preview-container, .editor-container';
+    s.sidebar += ', aside, .ant-layout-sider, .side-bar, .coder-sidebar, .chat-sidebar';
+    s.composer += ', .chat-input-container, .coder-input-container, .prompt-input-container, form:has(textarea)';
+    s.panel += ', .environment-panel, .repository-panel, .file-tree, .terminal-panel, .preview-panel, .editor-panel, .ant-drawer-content, .ant-card, .ant-popover-inner-content, .suggestion-card';
+    s.control += ', .suggestion-item, .prompt-item, .example-item, .template-item, .repository-selector, .ant-input-affix-wrapper, .ant-select-selector, #root :is(button, [role="button"]):not(:where(aside *, .sidebar *, .monaco-editor *, .cm-editor *, .xterm *, pre *, [role="menu"] *))';
+  }
 })();

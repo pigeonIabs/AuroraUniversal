@@ -13,6 +13,10 @@
 
   const isEnabled = () => (A.isEnabled ? A.isEnabled() : true);
   const getSettings = () => (A.getSettings ? A.getSettings() : {});
+  const DISCOVERY_STATE_ATTRS = new Set(['aria-expanded', 'aria-checked', 'role', 'aria-haspopup', 'aria-pressed', 'aria-selected',
+    'aria-current', 'data-color', 'data-variant', 'popover', 'open']);
+  const RELEVANT_STATE_ATTRS = new Set(['data-state', 'hidden', 'aria-hidden', 'contenteditable', 'class', 'style', 'aria-label', 'title', 'href', 'data-testid', 'data-assistant-ads', 'data-assistant-ads-unit', 'data-ad-card-root', 'data-partial-island', 'data-conversation-control', 'data-composer-layout', 'data-composer-radius-variant', 'data-composer-utility-bar-variant', 'data-composer-surface-variant']);
+  const MESSAGE_TEXT_SCOPE = '.markdown, .prose, .markdown-body, .md-render, .ds-markdown, pre, code, [contenteditable]';
 
   class AuroraOrchestrator {
     constructor() {
@@ -57,10 +61,11 @@
         port.onMessage.addListener(request => {
           if (request.site !== A.site.id || !isEnabled() || !this.isSupportedRoute()) return;
           const patch = {};
+          if (request.glassMaterial === 'flat' || request.glassMaterial === 'liquid') patch.glassMaterial = request.glassMaterial;
           if (Number.isFinite(Number(request.glassIntensity))) Object.assign(patch, A.preferences.glassPatch(100 - Number(request.glassIntensity)));
           if (Number.isFinite(Number(request.backgroundBlur))) patch.backgroundBlur = String(Math.max(0, Math.min(150, Number(request.backgroundBlur))));
           if (Number.isFinite(Number(request.motionBackgroundBlur))) patch.motionBackgroundBlur = String(A.preferences.blurRadius(request.motionBackgroundBlur, 0));
-          if (patch.glassIntensity !== undefined || patch.backgroundBlur !== undefined) A.rootFlags?.apply?.(patch);
+          if (patch.glassMaterial !== undefined || patch.glassIntensity !== undefined || patch.backgroundBlur !== undefined) A.rootFlags?.apply?.(patch);
           if (patch.backgroundBlur !== undefined || patch.motionBackgroundBlur !== undefined) A.background?.applyStyles?.(patch);
         });
         // Closing the popup cannot strand a transient value on the page.
@@ -153,26 +158,51 @@
         return;
       }
 
+      const s = getSettings();
+      const preservedKey = `${!!s.hideAIWarnings}|${!!s.blockAds}|${!!s.hideUpgradeButtons}|${!!s.hideRateLimitMessages}|${!!s.blurChatHistory}|${!!s.blurAvatar}|${!!s.cinemaMode}|${!!s.focusMode}`;
+      const reuseTags = !!A.tagsPreserved &&
+        A.tagsPreserved.url === location.href &&
+        A.tagsPreserved.body === document.body;
+      const sameFeatureFlags = reuseTags && A.tagsPreserved.key === preservedKey;
+      A.tagsPreserved = null;
+
+      // Re-attach background & UI, restore/apply tags, and re-attach detached shadow
+      // planes BEFORE rootFlags adds html.cgpt-ambient-on so Gecko performs a single
+      // style pass with zero MutationObserver wakeups and zero forced sync layout.
+      const hadBg = !!document.getElementById(ID);
+      if (document.body) {
+        this.clearPendingRender();
+        this.appliedBody = document.body;
+        this.ensureOwnedUI();
+        A.startupTimings.integrationStarted ??= performance.now();
+        if (s.hideQuickSettings) A.quickSettings?.remove?.();
+        if (reuseTags) {
+          A.glass?.resume?.();
+          if (!sameFeatureFlags) {
+            A.interface?.tagElements?.(document, true);
+            A.aiWarnings?.apply?.();
+            A.ads?.apply?.();
+            A.upgrade?.applyUpgradeButtons?.();
+          }
+        } else {
+          A.interface?.tagElements?.(document, true);
+          A.aiWarnings?.apply?.();
+          A.ads?.apply?.();
+          A.glass?.tagAll?.(document);
+        }
+        A.glassShadows?.start?.();
+      }
       A.rootFlags?.apply?.();
       A.centralObserver?.start?.();
       if (!document.body) return;
-      this.clearPendingRender();
-      this.appliedBody = document.body;
-      this.ensureOwnedUI();
-      A.startupTimings.integrationStarted ??= performance.now();
-
-      const s = getSettings();
-      if (s.hideQuickSettings) A.quickSettings?.remove?.();
-      A.background?.applyStyles?.();
-      A.background?.update?.();
-
-      A.interface?.tagElements?.(document);
-      A.aiWarnings?.apply?.();
-      A.ads?.apply?.();
-      A.glass?.tagAll?.(document);
+      if (hadBg) {
+        A.background?.applyStyles?.();
+        A.background?.update?.();
+      }
 
       A.textFrost?.start?.();
-      A.glassShadows?.start?.();
+      A.liquidGlass?.start?.();
+      A.site.composerOverlap?.start();
 
       A.defaultModel?.maybeApply?.();
 
@@ -212,7 +242,6 @@
     ensureOwnedUI() {
       if (!document.body) return;
       if (!document.getElementById(ID)) A.background?.show?.();
-      else A.background?.ensureAppOnTop?.();
       if (!getSettings().hideQuickSettings && !document.getElementById(cfg.QS_BUTTON_ID || 'cgpt-qs-btn')) {
         A.quickSettings?.ensure?.();
       }
@@ -272,6 +301,7 @@
       A.queue?.schedulePulse?.(0);
       A.textFrost?.schedule?.();
       A.glassShadows?.refresh?.(document);
+      A.liquidGlass?.refresh?.(document);
     }
 
     isSupportedRoute() {
@@ -321,6 +351,7 @@
       }, 50);
 
       window.addEventListener('popstate', checkUrl, { passive: true });
+      window.addEventListener('hashchange', checkUrl, { passive: true });
       window.navigation?.addEventListener('currententrychange', checkUrl);
       window.addEventListener('pageshow', () => this.resume(), { passive: true });
       window.addEventListener('pagehide', () => {
@@ -364,6 +395,7 @@
           A.glass?.tagAll?.(document);
           A.textFrost?.refresh?.(document.body);
           A.glassShadows?.refresh?.(document);
+          A.liquidGlass?.refresh?.(document);
         });
       }, true);
 
@@ -373,35 +405,47 @@
     onDOMChanged({ mutations, addedElements, textParents, structuralChange }) {
       if (location.href !== this.lastUrl) this.checkUrl();
       if (!this.settingsLoaded || !isEnabled() || !this.isSupportedRoute()) return;
-      for (const node of addedElements || []) {
-        if (node.isConnected) this.pendingNodes.add(node);
+      const isChatGPT = A.site?.id === 'chatgpt';
+      let bodyChildChanged = false;
+      if (addedElements) {
+        for (let i = 0; i < addedElements.length; i++) {
+          const node = addedElements[i];
+          if (node.isConnected) this.pendingNodes.add(node);
+        }
       }
-      for (const mutation of mutations || []) {
-        if (mutation.type !== 'attributes') continue;
-        const attribute = mutation.attributeName;
-        const discoveryState = ['aria-expanded', 'aria-checked', 'role', 'aria-haspopup', 'aria-pressed', 'aria-selected',
-          'aria-current', 'data-color', 'data-variant', 'popover', 'open'].includes(attribute) &&
-          A.glass?.tracksDiscoveryState?.(mutation.target);
-        if (!discoveryState && !['data-state', 'hidden', 'aria-hidden', 'contenteditable', 'class', 'style', 'aria-label', 'title', 'href', 'data-testid', 'data-assistant-ads', 'data-assistant-ads-unit', 'data-ad-card-root', 'data-partial-island', 'data-conversation-control'].includes(attribute)) continue;
-        if (mutation.target.isConnected) this.pendingStateNodes.add(mutation.target);
+      if (mutations) {
+        for (let i = 0; i < mutations.length; i++) {
+          const mutation = mutations[i];
+          if (mutation.type === 'childList') {
+            if (mutation.target === document.body) bodyChildChanged = true;
+            if (isChatGPT && !mutation.previousSibling && !mutation.nextSibling &&
+                mutation.target.isConnected && mutation.target.getAttribute?.('data-d-component') === 'box') {
+              this.pendingStateNodes.add(mutation.target);
+            }
+            continue;
+          }
+          if (mutation.type !== 'attributes') continue;
+          const attribute = mutation.attributeName;
+          const discoveryState = DISCOVERY_STATE_ATTRS.has(attribute) &&
+            A.glass?.tracksDiscoveryState?.(mutation.target);
+          if (!discoveryState && !RELEVANT_STATE_ATTRS.has(attribute)) continue;
+          if (mutation.target.isConnected) this.pendingStateNodes.add(mutation.target);
+        }
       }
-      // Resolve text owners once per frame, including removed and emptied
-      // labels. Token-by-token delivery only records the changed parent.
-      for (const node of textParents || []) if (node.isConnected) this.pendingTextParents.add(node);
+      // Streamed tokens inside markdown/prose/code never change notice ownership.
+      // Filter them out before scheduling an empty pre-paint pass.
+      if (textParents) {
+        for (const node of textParents) {
+          if (node.isConnected && !node.closest(MESSAGE_TEXT_SCOPE)) this.pendingTextParents.add(node);
+        }
+      }
       if (!document.hidden && (A.queue?.hasWork?.() || (structuralChange && A.queue?.isEnabled?.()))) A.queue?.schedulePulse?.(0);
-      // Streamed text does not change surface ownership. Reconcile only changed
-      // elements or a replaced body, instead of scheduling an empty paint pass.
-      this.needsReconcile ||= document.body !== this.appliedBody || (structuralChange && !document.getElementById(ID)) ||
-        mutations?.some(mutation => mutation.type === 'childList' && mutation.target === document.body);
-      // Keep exact changed branches while hidden. Returning to an unchanged
-      // tab needs no full conversation scan.
+      this.needsReconcile ||= document.body !== this.appliedBody || (structuralChange && !document.getElementById(ID)) || bodyChildChanged;
       if (document.hidden) return;
       if (!this.pendingNodes.size && !this.pendingStateNodes.size && !this.pendingTextParents.size && !this.needsReconcile) return;
       if (this.renderScheduled) return;
       this.renderScheduled = true;
       const revision = this.renderRevision;
-      // One material transaction before the next paint, even when the host
-      // commits many mutations and microtasks during one streaming frame.
       this.renderFrameId = requestAnimationFrame(() => {
         this.renderFrameId = null;
         if (revision === this.renderRevision) this.flushDOMChanges();
@@ -459,6 +503,7 @@
       if (nodes.length) A.textFrost?.refresh?.(nodes);
       if (states.length) A.textFrost?.refreshState?.(states);
       if (nodes.length || states.length) A.glassShadows?.refresh?.([...nodes, ...states]);
+      if (nodes.length || states.length) A.liquidGlass?.refresh?.([...nodes, ...states]);
       if (nodes.length || states.length) this.otherChecks();
       A.quickSettings?.refreshCapabilities?.();
     }
@@ -510,8 +555,10 @@
             this.suspend();
             return;
           }
-          // Re-hydrate authoritative state from background cache (includes defaults).
-          this.refreshSettingsAndApply();
+          // Settings are already updated in memory from storage.onChanged.
+          // Apply immediately without waiting on an extra background IPC round-trip.
+          if (this.settingsLoaded) this.applyAllSettings();
+          else this.refreshSettingsAndApply();
           return;
         }
 
@@ -532,6 +579,7 @@
           'blockAds',
           'customFont',
           'voiceColor',
+          'glassMaterial',
           'appearance',
           'glassIntensity',
           'backgroundBlur',
@@ -544,7 +592,8 @@
         }
         if (['cinemaMode', 'focusMode', 'blurChatHistory', 'blurAvatar'].some(key => changes[key] && settings[key])) A.interface?.tagElements?.(document);
 
-        if (changes.customBgUrl || changes.customBgDataKey || changes.backgroundBlur || changes.motionBackgroundBlur || changes.backgroundScaling) {
+        if (changes.customBgUrl || changes.customBgDataKey || changes.deepOceanVariant ||
+            changes.backgroundBlur || changes.motionBackgroundBlur || changes.backgroundScaling) {
           A.background?.update?.(!!changes.customBgDataKey);
           A.background?.applyStyles?.();
         }
@@ -569,7 +618,7 @@
           A.queue?.schedulePulse?.();
         }
         if (changes.autoContrast) this.applyContrast();
-        if (!settings.hideQuickSettings && changedKeys.some(key => ['focusMode', 'blurChatHistory', 'blurAvatar', 'cinemaMode', 'hideUpgradeButtons', 'hideRateLimitMessages', 'hideAIWarnings', 'blockAds', 'queueWhileGenerating', 'appearance', 'glassIntensity', 'dataMaskingEnabled', 'geminiBloom'].includes(key))) A.quickSettings?.ensure?.();
+        if (!settings.hideQuickSettings && changedKeys.some(key => ['focusMode', 'blurChatHistory', 'blurAvatar', 'cinemaMode', 'hideUpgradeButtons', 'hideRateLimitMessages', 'hideAIWarnings', 'blockAds', 'queueWhileGenerating', 'glassMaterial', 'appearance', 'glassIntensity', 'dataMaskingEnabled', 'geminiBloom'].includes(key))) A.quickSettings?.ensure?.();
 
         if (changes.soundEnabled || changes.soundVolume) {
           this.applyAudio();

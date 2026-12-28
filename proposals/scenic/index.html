@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#091421">
+  <title>Deep Ocean · Aurora</title>
+  <link rel="stylesheet" href="gallery.css">
+  <script defer src="../../modules/aurora/ocean/studio.js"></script>
+  <script defer src="northern.js"></script>
+  <script defer src="dawn.js"></script>
+  <script defer src="ember.js"></script>
+  <script defer src="ocean/original.js"></script>
+  <script defer src="../../modules/aurora/ocean/passage.js"></script>
+  <script defer src="../../modules/aurora/ocean/canopy.js"></script>
+  <script defer src="../../modules/aurora/ocean/drift.js"></script>
+  <script defer src="ocean.js"></script>
+  <script defer src="gallery.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+      <filter id="soften" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feGaussianBlur id="kernel" stdDeviation="0" edgeMode="duplicate"/>
+      </filter>
+      <symbol id="mark" viewBox="0 0 40 32">
+        <path d="M1 26C9 25 12 3 20 3C27 3 28 22 39 24M2 28C11 28 15 8 20 8C25 8 28 26 38 26M6 29C13 29 17 13 20 13C23 13 27 28 34 28" stroke-width="1.85"/>
+      </symbol>
+      <symbol id="message" viewBox="0 0 24 24">
+        <path d="M20.8 11.6c0 4.9-4 8.5-9 8.5a10 10 0 0 1-4.1-.9L3 20.5l1.3-4.6A8.3 8.3 0 0 1 3 11.6a8.9 8.9 0 0 1 17.8 0Z"/>
+      </symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path d="M6 4.5v15l13-7.5Z" fill="currentColor"/></symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><path d="M8.5 5v14m7-14v14" stroke-width="3.2"/></symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+      <symbol id="contract" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+      <symbol id="left" viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M3 12h18"/></symbol>
+    </defs>
+  </svg>
+  <div id="wallpaper" aria-hidden="true">
+    <canvas id="art"></canvas>
+    <canvas id="grain"></canvas>
+    <div id="reference" hidden></div>
+  </div>
+  <header>
+    <div class="heading">
+      <button id="back" aria-label="All Aurora themes" title="All Aurora themes" hidden>
+        <svg aria-hidden="true"><use href="#left"/></svg><span>All themes</span>
+      </button>
+      <div class="wordmark"><svg aria-hidden="true"><use href="#mark"/></svg><span id="collection">Aurora</span></div>
+    </div>
+    <nav aria-label="Preview options">
+      <label id="blurControl">Blur
+        <input type="range" id="blur" min="0" max="150" value="0" aria-label="Background blur" aria-valuetext="0 px" autocomplete="off">
+        <output for="blur" id="radius">0 px</output>
+      </label>
+      <button id="original" title="Show original (O)" aria-keyshortcuts="O" aria-controls="reference">Show original</button>
+      <button id="preview" aria-label="Chat preview" aria-pressed="false" aria-keyshortcuts="C" aria-controls="conversation" title="Toggle chat preview (C)">
+        <svg aria-hidden="true"><use href="#message"/></svg><span>Chat preview</span>
+      </button>
+      <button id="motion" aria-label="Pause motion" aria-keyshortcuts="Space" title="Pause motion (Space)">
+        <svg aria-hidden="true"><use href="#pause"/></svg>
+      </button>
+      <button id="expandView" aria-label="View wallpaper alone" aria-keyshortcuts="F" title="View wallpaper alone (F)">
+        <svg aria-hidden="true"><use href="#expand"/></svg>
+      </button>
+    </nav>
+  </header>
+  <main>
+    <article id="conversation" aria-label="Sample conversation">
+      <p id="question">How do I make the opening of a story feel slower?</p>
+      <div id="reply">
+        <p>Give the reader one small action to follow. If your character is waiting for a train, stay with them as they fold a ticket along the same crease until the paper starts to split.</p>
+        <p id="second">You can spend a whole paragraph on those few seconds. By the time the train arrives, the reader has felt some of the wait.</p>
+      </div>
+    </article>
+    <nav id="themes" aria-label="Scenic themes"></nav>
+  </main>
+</body>
+</html>

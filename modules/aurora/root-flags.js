@@ -30,9 +30,11 @@
 
     toggleClass(root, HTML_CLASS, true);
     setAttribute(root, 'data-aurora-site', A.site.id);
+    toggleAttribute(root, 'data-aurora-qwen-coder', !!A.site.isCoder);
     toggleAttribute(root, 'data-aurora-hub-settings', A.site.id === 'huggingface' && /^\/settings(?:\/|$)/.test(location.pathname));
     toggleClass(root, LEGACY_CLASS, enabled('legacyComposer'));
     toggleClass(root, ANIMATIONS_DISABLED_CLASS, !!s.disableAnimations);
+    setAttribute(root, 'data-aurora-glass-material', s.glassMaterial === 'flat' ? 'flat' : 'liquid');
     toggleClass(root, CLEAR_APPEARANCE_CLASS, s.appearance === 'clear');
     toggleClass(root, 'cgpt-glass-user-messages', s.glassUserMessages !== false);
     toggleAttribute(root, 'data-aurora-gemini-bloom', enabled('geminiBloom'));
@@ -69,20 +71,25 @@
     setStyle(root, '--glass-blur', `${glassBlur}px`);
     toggleAttribute(root, 'data-aurora-zero-blur', glassBlur === 0);
     toggleAttribute(root, 'data-aurora-codex', location.pathname.startsWith('/codex/cloud'));
+    toggleAttribute(root, 'data-aurora-claude-upgrade', A.site.id === 'claude' && !!A.site.isUpgradePage?.());
     toggleAttribute(root, 'data-aurora-space', A.site.id === 'chatgpt' && /^(?:\/[a-z]{2}(?:-[a-z]{2,8})?)?\/space(?:\/|$)/i.test(location.pathname));
+    toggleAttribute(root, 'data-aurora-health', A.site.id === 'chatgpt' && /^\/(?:(?:[a-z]{2}(?:-[a-z]{2,8})?|g)\/)?health(?:\/|$)/i.test(location.pathname));
     toggleAttribute(root, 'data-aurora-chatgpt-settings', A.site.id === 'chatgpt' && /^(?:\/[a-z]{2}(?:-[a-z]{2,8})?)?\/settings(?:\/|$)/i.test(location.pathname));
+    toggleAttribute(root, 'data-aurora-chatgpt-pricing-page', !!A.site.isPublicPricingPage?.());
     toggleAttribute(root, 'data-aurora-temporary-chat', new URLSearchParams(location.search).get('temporary-chat') === 'true');
     setAttribute(root, 'data-glass-intensity', String(glassIntensity));
 
     // Custom font support.
     const customFont = s.customFont || 'system';
     setAttribute(root, 'data-custom-font', customFont);
+    toggleAttribute(root, 'data-aurora-custom-font', customFont !== 'system');
     A.fonts?.ensure?.(customFont);
 
     setAttribute(root, 'data-voice-color', s.voiceColor || 'default');
     A.embeddedGems?.sync?.();
     A.chatGPTDataWidgets?.sync();
     A.textFrost?.schedule?.();
+    A.liquidGlass?.syncState?.(s);
   }
 
   A.rootFlags.apply = A.rootFlags.apply || apply;

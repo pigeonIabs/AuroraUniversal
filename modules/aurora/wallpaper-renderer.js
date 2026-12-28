@@ -5,10 +5,10 @@
   const renderers = new Map();
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-  function attach(scene, preview, theme) {
+  function attach(scene, preview, theme, variant) {
     if (renderers.has(scene)) return;
     // Firefox content scripts cannot reliably construct extension workers.
-    // A packaged frame owns the worker and both presentation canvases. It has
+    // A packaged frame owns the worker and its presentation canvas. It has
     // exactly the same wallpaper bounds and blend mode as the former canvas.
     const surface = document.createElement('iframe');
     surface.className = `${theme}-canvas`;
@@ -20,8 +20,8 @@
     const layer = scene.closest('.media-layer');
     const frameURL = chrome.runtime.getURL('modules/aurora/wallpaper-frame.html');
     const origin = new URL(frameURL).origin;
-    let started = false, ready = false, disposed = false, failed = false, visible = false, suspended = false;
-    let width = 0, height = 0, previous = '';
+    let started = false, ready = false, disposed = false, failed = false, visible = !preview && !document.hidden, suspended = false;
+    let width = !preview ? window.innerWidth : 0, height = !preview ? window.innerHeight : 0, previous = '';
     function sync() {
       if (disposed || failed) return;
       const active = !suspended && !document.hidden && visible && scene.isConnected &&
@@ -33,12 +33,17 @@
       const key = JSON.stringify(state);
       if (!started) {
         started = true;
-        surface.src = `${frameURL}?theme=${theme}&preview=${preview ? '1' : '0'}`;
+        const params = new URLSearchParams({ theme, preview: preview ? '1' : '0' });
+        if (variant) params.set('variant', variant);
+        surface.src = `${frameURL}?${params}`;
       }
       if (!ready || key === previous) return;
       surface.contentWindow.postMessage(state, origin);
       previous = key;
     }
+    // Start loading the extension worker frame immediately for full-viewport wallpapers
+    // instead of waiting 2-3 layout frames for ResizeObserver and IntersectionObserver.
+    if (!preview && !document.hidden) sync();
     function onMessage(event) {
       if (disposed || event.source !== surface.contentWindow || event.origin !== origin ||
           event.data?.source !== 'aurora-wallpaper-frame') return;
@@ -98,7 +103,7 @@
 
   A.wallpaperRenderer = {
     forTheme: theme => ({
-      attach: (scene, preview = false) => attach(scene, preview, theme),
+      attach: (scene, preview = false, variant = '') => attach(scene, preview, theme, variant),
       detach: scene => renderers.get(scene)?.dispose(),
       reset: () => {
         for (const renderer of renderers.values()) if (renderer.theme === theme) renderer.dispose();

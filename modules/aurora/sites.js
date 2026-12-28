@@ -15,7 +15,7 @@
     { id: 'claude', name: 'Claude', host: 'claude.ai' },
     { id: 'gemini', name: 'Gemini', host: 'gemini.google.com' },
     { id: 'grok', name: 'Grok', host: 'grok.com' },
-    { id: 'qwen', name: 'Qwen', host: 'chat.qwen.ai' },
+    { id: 'qwen', name: 'Qwen', host: 'chat.qwen.ai', aliases: ['coder.qwen.ai'] },
     { id: 'aistudio', name: 'Google AI Studio', host: 'aistudio.google.com' },
     { id: 'deepseek', name: 'DeepSeek', host: 'chat.deepseek.com', capabilities: { defaultModel: false, hideUpgradeButtons: false } },
     { id: 'huggingface', name: 'Hugging Face', host: 'huggingface.co', capabilities: { defaultModel: false } },
@@ -24,14 +24,15 @@
   sites.forEach(site => {
     site.matches = site.pathPrefix
       ? [`https://${site.host}${site.pathPrefix}`, `https://${site.host}${site.pathPrefix}/*`]
-      : [`https://${site.host}/*`];
+      : [site.host, ...(site.aliases || [])].map(host => `https://${host}/*`);
   });
   A.sites = {
     all: sites,
     fromUrl(url) {
       try {
         const parsed = new URL(url);
-        return parsed.protocol === 'https:' ? sites.find(site => site.host === parsed.hostname && matchesPath(site, parsed.pathname)) || null : null;
+        return parsed.protocol === 'https:' ? sites.find(site =>
+          (site.host === parsed.hostname || site.aliases?.includes(parsed.hostname)) && matchesPath(site, parsed.pathname)) || null : null;
       }
       catch { return null; }
     },
@@ -43,8 +44,7 @@
         try { path = new URL(context.url).pathname; } catch { /* Use the site default. */ }
       }
       if (path === undefined && site === A.site) path = location.pathname;
-      if (site.id === 'huggingface' && path !== undefined && !/^\/chat(?:\/|$)/.test(path) &&
-          (chatFeatures.has(setting) || setting === 'blurChatHistory')) return false;
+      if (site.id === 'huggingface' && path !== undefined && !/^\/chat(?:\/|$)/.test(path) && chatFeatures.has(setting)) return false;
       if (site.id === 'aistudio' && path !== undefined && chatFeatures.has(setting) && !/\/(?:prompts)(?:\/|$)/.test(path)) return false;
       // Documentation and key management receive material changes only. Their
       // navigation and instructional copy are native page content, not notices.

@@ -1,13 +1,75 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aurora Universal</title><style>*{box-sizing:border-box}html,body{margin:0;background:#08090d}video{display:block;width:100%;aspect-ratio:16/9;background:#08090d}.stills{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-top:2px}a,img{display:block}img{width:100%}a:focus-visible{outline:3px solid #b9b5fc;outline-offset:-3px}@media(max-width:800px){.stills{grid-template-columns:1fr}}</style></head><body>
-<video controls autoplay muted loop playsinline preload="metadata" poster="media/chatgpt-space.webp" aria-label="Aurora Universal across eight websites"><source src="media/aurora-universal-launch.mp4" type="video/mp4"></video>
-<video controls muted loop playsinline preload="none" poster="media/aurora-space-timelapse.png" aria-label="Space background timelapse"><source src="media/aurora-space-timelapse.mp4" type="video/mp4"></video>
-<video controls muted loop playsinline preload="none" poster="media/aurora-animated-gradient.png" aria-label="Animated Gradient background"><source src="media/aurora-animated-gradient.mp4" type="video/mp4"></video><div class="stills">
-<a href="media/claude-dawn.png"><img src="media/claude-dawn.webp" alt="Dawn on Claude"></a>
-<a href="media/gemini-northern-lights.png"><img src="media/gemini-northern-lights.webp" alt="Northern Lights on Gemini"></a>
-<a href="media/grok-horizon.png"><img src="media/grok-horizon.webp" alt="Grok Horizon on Grok"></a>
-<a href="media/qwen-gradient.png"><img src="media/qwen-gradient.webp" alt="Animated Gradient on Qwen"></a>
-<a href="media/aistudio-ember.png"><img src="media/aistudio-ember.webp" alt="Ember on Google AI Studio"></a>
-<a href="media/deepseek-ocean.png"><img src="media/deepseek-ocean.webp" alt="Deep Ocean on DeepSeek"></a>
-<a href="media/huggingface-wallpaper.png"><img src="media/huggingface-wallpaper.webp" alt="Default Wallpaper on Hugging Face"></a>
-<a href="media/chatgpt-black.png"><img src="media/chatgpt-black.webp" alt="Pure Black on ChatGPT"></a>
-</div></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aurora Universal 1.1.0 · Flat glass</title>
+  <style>
+    :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif }
+    body { margin: 0 auto; max-width: 1160px; padding: 5vw; color: #172733; background: #f8f9f9 }
+    header { border-bottom: 1px solid #88939b66; padding-bottom: 1.5rem; margin-bottom: 2.5rem }
+    h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 3rem); letter-spacing: -.045em; font-weight: 600 }
+    p, h2, figcaption { font-size: 1rem; margin: .5rem 0 0 }
+    h2 { margin-bottom: 1rem; font-size: 1.25rem; font-weight: 550 }
+    main { display: grid; gap: 2.5rem }
+    .gallery { display: grid; gap: 1.25rem }
+    figure { margin: 0 }
+    img { width: 100%; height: auto; display: block; border-radius: 8px }
+    a:focus-visible { outline: 3px solid #548fd1; outline-offset: 4px }
+    a { display: block; color: inherit }
+    figcaption, p { color: #51606d }
+    .settings { max-width: 292px }
+    @media (min-width: 760px) {
+      main { grid-template-columns: minmax(0, 1fr) 24%; column-gap: 3vw; align-content: start }
+      .gallery { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr) }
+      .settings { grid-column: 2; grid-row: 1 / 3 }
+    }
+    @media (prefers-color-scheme: dark) {
+      body { background: #101317; color: #f3f5f6 }
+      p, figcaption { color: #acb8c4 }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Aurora Universal 1.1.0</h1>
+    <p>Flat glass in Firefox · Select any screenshot to open it at full size.</p>
+  </header>
+  <main>
+    <section>
+      <h2>ChatGPT</h2>
+      <div class="gallery">
+        <figure>
+          <a href="media/flat-chatgpt-northern-lights.webp"><img src="media/flat-chatgpt-northern-lights.webp" alt="ChatGPT over a blue and green aurora"></a>
+          <figcaption>Northern Lights</figcaption>
+        </figure>
+        <figure>
+          <a href="media/flat-chatgpt-dawn.webp"><img src="media/flat-chatgpt-dawn.webp" alt="ChatGPT over rose and apricot clouds"></a>
+          <figcaption>Dawn</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section>
+      <h2>Deep Ocean on Qwen</h2>
+      <div class="gallery">
+        <figure>
+          <a href="media/flat-qwen-passage.webp"><img src="media/flat-qwen-passage.webp" alt="Qwen over a deep blue canyon"></a>
+          <figcaption>Passage</figcaption>
+        </figure>
+        <figure>
+          <a href="media/flat-qwen-canopy.webp"><img src="media/flat-qwen-canopy.webp" alt="Qwen framed by a kelp forest"></a>
+          <figcaption>Canopy</figcaption>
+        </figure>
+        <figure>
+          <a href="media/flat-qwen-drift.webp"><img src="media/flat-qwen-drift.webp" alt="Qwen above a school of fish in open water"></a>
+          <figcaption>Drift</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="settings">
+      <h2>Quick Settings</h2>
+      <a href="media/flat-quick-settings.webp"><img src="media/flat-quick-settings.webp" alt="Aurora Quick Settings on Qwen with Flat selected"></a>
+    </section>
+  </main>
+</body>
+</html>

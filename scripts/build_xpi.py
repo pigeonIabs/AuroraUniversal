@@ -7,13 +7,15 @@ import argparse
 import fnmatch
 import hashlib
 import json
+import shutil
+import subprocess
 import sys
 import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
 from typing import List, Set, Tuple
 
-from shadow_rules import rules_and_declarations, shadow_rules
+from shadow_rules import filter_for_host, rules_and_declarations, shadow_rules
 
 ROOT = Path(__file__).resolve().parents[1]
 EXCLUDED_PARTS = {
@@ -37,17 +39,22 @@ EXCLUDED_PARTS = {
 }
 EXCLUDED_FILES = {".gitignore", ".ds_store", "amo-metadata.json", "agents.md", "project_context.md"}
 TEXT_SUFFIXES = {
+    ".cjs",
     ".css",
     ".html",
     ".js",
     ".json",
     ".md",
+    ".py",
+    ".rs",
     ".svg",
     ".txt",
     ".xml",
 }
 ZIP_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 SHADOW_RENDERER = 'modules/aurora/glass-shadows.js'
+WALLPAPER_WASM = 'modules/aurora/wallpaper-raster.wasm'
+WALLPAPER_RUST = 'rust/wallpaper/lib.rs'
 SOURCE_DIRECTORIES = ("_locales", "assets", "icons", "modules")
 ROOT_SUFFIXES = {".css", ".html", ".js"}
 PACKAGE_DOCUMENTS = ("LICENSE", "PRIVACY.md", "THIRD_PARTY_NOTICES.md")
@@ -186,11 +193,47 @@ def shadow_selectors(manifest: dict, files: dict[str, Path]) -> bytes:
     marker_css = package_bytes('glass-shadows.css', files['glass-shadows.css']).decode('utf-8')
     markers = {name for _, name, _, _ in rules_and_declarations(marker_css) if name.startswith('--aurora-cast-')}
     css_paths = set().union(*by_host.values())
-    css_rules = {path: shadow_rules(path, package_bytes(path, files[path]).decode('utf-8'), markers)
+    chatgpt_css = by_host.get('chatgpt.com', set())
+    css_rules = {path: shadow_rules(path, package_bytes(path, files[path]).decode('utf-8'), markers,
+                                  chatgpt=path in chatgpt_css)
                  for path in sorted(css_paths)}
-    index = {host: {part: ','.join(sorted(set().union(*(css_rules[path][part] for path in paths))))
+    index = {host: {part: ','.join(filter_for_host(set().union(*(css_rules[path][part] for path in paths)), host))
                     for part in ('element', 'before', 'after')} for host, paths in by_host.items()}
     return f'(window.AuroraExt ||= {{}}).shadowSelectors = {json.dumps(index, separators=(",", ":"))};\n'.encode()
+
+
+def check_shadow_clipping(manifest: dict, files: dict[str, Path], renderer: bytes) -> None:
+    """Exercise the actual packaged cascade and selector index before replacing an XPI."""
+    node = shutil.which('node')
+    if node:
+        styles = [package_bytes(path, files[path]).decode('utf-8')
+                  for entry in manifest['content_scripts'] if 'https://chatgpt.com/*' in entry['matches']
+                  for path in entry.get('css', [])]
+        try:
+            result = subprocess.run(
+                [node, 'scripts/check_shadow_clipping.cjs'], cwd=ROOT, timeout=45,
+                input=json.dumps([styles, renderer.decode('utf-8')]).encode('utf-8'))
+        except subprocess.TimeoutExpired as error:
+            raise RuntimeError('Firefox shadow clipping check timed out') from error
+        if result.returncode == 0:
+            return
+        if result.returncode != 77:
+            raise RuntimeError('Firefox shadow clipping check failed. See scripts/check_shadow_clipping.cjs')
+    print('Warning: shadow pixels unchecked. Install Node, playwright and its Firefox browser.', file=sys.stderr)
+
+
+def compile_wallpaper(destination: Path) -> None:
+    try:
+        subprocess.run([
+            'rustc', '--edition', '2024', '--crate-name', 'aurora_wallpaper',
+            '--crate-type', 'cdylib', '--target', 'wasm32-unknown-unknown',
+            '-C', 'opt-level=3', '-C', 'panic=abort', '-C', 'strip=symbols',
+            WALLPAPER_RUST, '-o', str(destination),
+        ], cwd=ROOT, check=True)
+    except FileNotFoundError as error:
+        raise RuntimeError('Rust is required to build the wallpaper renderer') from error
+    except subprocess.CalledProcessError as error:
+        raise RuntimeError('Could not compile the wallpaper renderer for wasm32-unknown-unknown') from error
 
 
 def build(output: Path, gecko_id: str | None = None) -> Tuple[int, str]:
@@ -207,14 +250,17 @@ def build(output: Path, gecko_id: str | None = None) -> Tuple[int, str]:
         raise ValueError("Aurora Universal must not use the legacy Aurora add-on ID")
     files = collect_files(manifest)
     compiled = {SHADOW_RENDERER: shadow_selectors(manifest, files) + package_bytes(SHADOW_RENDERER, files[SHADOW_RENDERER])}
-    if gecko_id:
-        manifest['browser_specific_settings']['gecko']['id'] = gecko_id
-        with tempfile.TemporaryDirectory(prefix='aurora-manifest-') as temporary:
+    check_shadow_clipping(manifest, files, compiled[SHADOW_RENDERER])
+    with tempfile.TemporaryDirectory(prefix='aurora-build-') as temporary:
+        wasm = Path(temporary) / 'wallpaper-raster.wasm'
+        compile_wallpaper(wasm)
+        files[WALLPAPER_WASM] = wasm
+        if gecko_id:
+            manifest['browser_specific_settings']['gecko']['id'] = gecko_id
             local_manifest = Path(temporary) / 'manifest.json'
             local_manifest.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
             files['manifest.json'] = local_manifest
-            return write_archive(output, files, compiled)
-    return write_archive(output, files, compiled)
+        return write_archive(output, files, compiled)
 
 
 def write_archive(output: Path, files: dict[str, Path], compiled: dict[str, bytes] | None = None) -> Tuple[int, str]:

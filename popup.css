@@ -558,3 +558,12 @@ html.cgpt-ambient-on :is(#cgpt-ambient-bg, .aurora-theme-preview).aurora-theme-p
 .aurora-glass-thumb {
   box-shadow: 0 1px 4px rgba(0, 0, 0, .2);
 }
+.aurora-material-toggle[data-material="flat"] .aurora-material-pill {
+  box-shadow: inset 0 0 0 1px var(--aurora-glass-border, rgb(255 255 255 / 0.22)), 0 3px 10px rgb(0 0 0 / 0.22);
+}
+html.theme-light .aurora-material-toggle[data-material="flat"] .aurora-material-pill {
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12), 0 3px 10px rgb(0 0 0 / 0.1);
+}
+.aurora-material-toggle[data-material="liquid"] .aurora-material-pill {
+  box-shadow: 0 6px 18px -6px rgb(0 0 0 / 0.36), 0 1px 4px rgb(0 0 0 / 0.16);
+}

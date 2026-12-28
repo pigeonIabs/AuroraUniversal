@@ -7,8 +7,7 @@
   if (!['northern-lights', 'deep-ocean'].includes(theme)) return;
   const preview = params.get('preview') === '1';
   const field = document.getElementById('field');
-  const life = document.getElementById('life');
-  if (theme !== 'deep-ocean') life.remove();
+  const variant = params.get('variant');
   let worker, state, disposed = false;
   const report = data => parent.postMessage({ source: 'aurora-wallpaper-frame', ...data }, '*');
   function sync() {
@@ -26,9 +25,7 @@
           report({ type: 'error', message: event.message });
         };
         const target = field.transferControlToOffscreen();
-        const particles = theme === 'deep-ocean' ? life.transferControlToOffscreen() : null;
-        worker.postMessage({ ...current, type: 'init', theme, preview, target, particles },
-          particles ? [target, particles] : [target]);
+        worker.postMessage({ ...current, type: 'init', theme, variant, preview, target }, [target]);
       } else worker.postMessage(current);
     } catch (error) { report({ type: 'error', message: String(error) }); }
   }

@@ -11,6 +11,7 @@
     settings = next;
     const root = document.documentElement;
     root.classList.add('cgpt-ambient-on');
+    root.setAttribute('data-aurora-glass-material', next.glassMaterial === 'flat' ? 'flat' : 'liquid');
     root.classList.toggle('cgpt-appearance-clear', next.appearance === 'clear');
     root.classList.toggle('cgpt-animations-disabled', !!next.disableAnimations);
     const rawIntensity = Number(next.glassIntensity);
@@ -28,6 +29,7 @@
     const key = `${next.customBgUrl}|${next.customBgDataKey}`;
     A.background.update(refreshUpload || key !== backgroundKey);
     backgroundKey = key;
+    A.liquidGlass?.syncPopup?.();
   }
 
   window.addEventListener('resize', () => A.background.applyStyles());

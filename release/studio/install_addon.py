@@ -31,6 +31,7 @@ AddonManager.getAddonByID(arguments[0]).then(a=>done({id:a.id,version:a.version,
             'hasSeenWelcomeScreen': True, 'theme': 'dark', 'appearance': 'clear',
             'glassIntensity': 70, 'customBgUrl': '__gpt5_animated__', 'backgroundBlur': '60',
             'hideUpgradeButtons': True, 'hideAIWarnings': True, 'hideQuickSettings': False}
+        settings['glassMaterial'] = 'flat'
         client.execute_async_script('''const done=arguments[arguments.length-1];
 browser.storage.sync.set(arguments[0]).then(()=>done(true));''', script_args=[settings], sandbox=None)
         client.close()

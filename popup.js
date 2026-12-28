@@ -105,11 +105,19 @@ function syncBackgroundBlurControl() {
 document.addEventListener('aurora-background-ready', syncBackgroundBlurControl);
 
 let previewViewport = { width: window.screen.availWidth || 1920, height: window.screen.availHeight || 1080 };
-function updateThemePreviews() {
+let lastPreviewSignature = '';
+function updateThemePreviews(force = false) {
+  const grid = document.getElementById('themeGrid');
+  if (!grid || !themePreviews.length) return;
+  const pane = grid.closest('.tab-pane');
+  if (pane && !pane.classList.contains('active')) return;
   const viewport = siteState.viewport || previewViewport;
   const width = Math.max(1, Number(viewport.width) || previewViewport.width);
   const height = Math.max(1, Number(viewport.height) || previewViewport.height);
   previewViewport = { width, height };
+  const sig = `${width}|${height}|${currentSettings.backgroundScaling}|${currentSettings.deepOceanVariant}`;
+  if (!force && sig === lastPreviewSignature) return;
+  lastPreviewSignature = sig;
   const layouts = themePreviews.map(({ thumbnail, scene }) => ({ scene, rect: thumbnail.getBoundingClientRect() }));
   for (const { scene, rect } of layouts) {
     if (!rect.width || !rect.height) continue;
@@ -124,6 +132,12 @@ function updateThemePreviews() {
     scene.refresh();
   }
 }
+let themePreviewsCreated = false;
+function ensureThemePreviews() {
+  if (themePreviewsCreated) return;
+  themePreviewsCreated = true;
+  createThemePreviews();
+}
 function createThemePreviews() {
   for (const button of document.querySelectorAll('#themeGrid .theme-choice')) {
     const thumbnail = button.querySelector('.theme-thumbnail');
@@ -134,7 +148,7 @@ function createThemePreviews() {
   }
   updateThemePreviews();
   for (const { scene } of themePreviews) scene.prepare().catch(error => console.error('Theme preview could not load', error));
-  const observer = new ResizeObserver(updateThemePreviews);
+  const observer = new ResizeObserver(() => updateThemePreviews(true));
   for (const { thumbnail } of themePreviews) observer.observe(thumbnail);
   window.addEventListener('pagehide', () => observer.disconnect(), { once: true });
 }
@@ -158,29 +172,35 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelector('main').inert = true;
 
   applyLocalization();
+  $.syncOceanVariants = AuroraExt.deepOcean.bindVariants(
+    document.getElementById('deepOceanVariants'), getMessage,
+    deepOceanVariant => saveSettings({ deepOceanVariant })
+  );
   upgradeNativeSelects();
   const siteScopeReady = applySiteScope();
   
   setupTabs();
   
   renderUi(DEFAULTS, {});
-  createThemePreviews();
-  
-  chrome.runtime.sendMessage({ type: 'GET_SETTINGS_FULL' }, (response) => {
-    if (chrome.runtime.lastError) {
-      // Fallback: direct storage access if message fails
-      Promise.all([
-        chrome.storage.sync.get(null),
-        chrome.storage.local.get(AuroraExt.sites.all.map(site => `detectedTheme:${site.id}`))
-      ]).then(async ([sync, local]) => {
-        await siteScopeReady;
-        hydrateWithRealData({ ...DEFAULTS, ...sync }, local);
-      });
-      return;
+
+  // Read storage directly in parallel instead of waiting for background script wake IPC.
+  const themeKeys = AuroraExt.sites.all.map(site => `detectedTheme:${site.id}`);
+  Promise.all([
+    chrome.storage.sync.get(null).catch(() => ({})),
+    chrome.storage.local.get(themeKeys).catch(() => ({})),
+    siteScopeReady,
+  ]).then(([sync, local]) => {
+    const merged = { ...DEFAULTS, ...(sync || {}) };
+    if (merged.extensionSettingsBackup && typeof merged.extensionSettingsBackup === 'object') {
+      for (const key of Object.keys(DEFAULTS)) {
+        if (key !== 'extensionEnabled' && merged.extensionSettingsBackup[key] !== undefined) {
+          merged[key] = merged.extensionSettingsBackup[key];
+        }
+      }
+      delete merged.extensionSettingsBackup;
     }
-    
-    const { settings, local } = response || {};
-    siteScopeReady.then(() => hydrateWithRealData(settings || DEFAULTS, local || {}));
+    hydrateWithRealData(merged, local || {});
+    requestAnimationFrame(ensureThemePreviews);
   });
 });
 
@@ -333,6 +353,13 @@ function cacheElements() {
   $.blurSlider = document.getElementById('blurSlider');
   $.blurValue = document.getElementById('blurValue');
   $.blurRange = AuroraExt.glassControl.styleRange($.blurSlider);
+  $.glassMaterial = AuroraExt.glassControl.createMaterialSwitch('glassMaterialSwitch', DEFAULTS, patch => {
+    currentSettings = { ...currentSettings, ...patch };
+    applyPopupAppearance();
+    previewMaterial(patch);
+    saveSettings(patch);
+  });
+  document.getElementById('glassMaterialHost')?.append($.glassMaterial);
   $.glassControl = AuroraExt.glassControl.create('glassIntensitySlider', DEFAULTS, patch => {
     currentSettings = { ...currentSettings, ...patch };
     applyPopupAppearance();
@@ -375,6 +402,7 @@ function renderUi(stored, localData = {}) {
   detectedThemes = localData;
   const settings = { ...AuroraExt.preferences.resolve(stored, selectedSite.id), ...materialDraft };
   currentSettings = settings;
+  $.syncOceanVariants(settings);
   renderSiteSettings();
   filterSiteControls();
   applyPopupAppearance();
@@ -393,8 +421,9 @@ function renderUi(stored, localData = {}) {
     $.masterToggleBtn.setAttribute('aria-pressed', String(!isEnabled));
   }
 
-  // Range Sliders
+  // Range Sliders & Glass Material
   syncBackgroundBlurControl();
+  $.glassMaterial?.syncMaterial(settings);
   $.glassControl?.syncGlass(settings);
 
   // Keep the URL field available for a custom source regardless of the selected theme.
@@ -750,6 +779,7 @@ function setupChangeListeners() {
       saveSettings({
         customBgUrl: DEFAULTS.customBgUrl,
         customBgDataKey: DEFAULTS.customBgDataKey,
+        deepOceanVariant: DEFAULTS.deepOceanVariant,
         backgroundBlur: DEFAULTS.backgroundBlur,
         motionBackgroundBlur: DEFAULTS.motionBackgroundBlur,
         backgroundScaling: DEFAULTS.backgroundScaling
@@ -797,6 +827,11 @@ function setupTabs() {
       tab.classList.add('active');
       const target = document.getElementById(tab.dataset.tab);
       if (target) target.classList.add('active');
+      if (tab.dataset.tab === 'appearance') {
+        ensureThemePreviews();
+        updateThemePreviews(true);
+        requestAnimationFrame(() => $.glassMaterial?.refreshLens?.());
+      }
     });
   });
 }
@@ -899,15 +934,22 @@ function setupImportExport() {
 
 // --- Live Storage Listener (Keep popup in sync) ---
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && changes[currentSettings.customBgDataKey || 'customBgData']) {
-    applyPopupAppearance(true);
-  }
-  if (area === 'sync' || (area === 'local' && Object.keys(changes).some(key => key.startsWith('detectedTheme:')))) {
-    chrome.runtime.sendMessage({ type: 'GET_SETTINGS_FULL' }, (response) => {
-      if (response && !chrome.runtime.lastError) {
-        const { settings, local } = response;
-        renderUi(settings || DEFAULTS, local || {});
+  if (area === 'local') {
+    if (changes[currentSettings.customBgDataKey || 'customBgData']) {
+      applyPopupAppearance(true);
+    }
+    let themeChanged = false;
+    const nextThemes = { ...detectedThemes };
+    for (const [key, change] of Object.entries(changes)) {
+      if (key.startsWith('detectedTheme:')) {
+        if (change.newValue === undefined) delete nextThemes[key];
+        else nextThemes[key] = change.newValue;
+        themeChanged = true;
       }
-    });
+    }
+    if (themeChanged) renderUi(storedSettings, nextThemes);
+  } else if (area === 'sync') {
+    const nextStored = AuroraExt.preferences.applyChanges({ ...storedSettings }, changes);
+    renderUi(nextStored, detectedThemes);
   }
 });

@@ -1,5 +1,24 @@
 /* Aurora shared theme tokens, backgrounds and quick settings. */
 
+/* Cascade priority for !important rules: scroll edges, offscreen visibility,
+ * conversation titles, frosted chat actions and overlays, then Liquid Glass ahead of Flat Glass
+ * and Settings sidebar rules. */
+@layer aurora-scroll-edges, aurora-visibility, aurora-conversation-title, aurora-chat-actions, aurora-opaque-overlays, aurora-liquid-glass, aurora-settings-sidebar;
+
+/* Occlude the scrolling list even with clear glass and zero blur. Gecko can
+ * reuse the live wallpaper at viewport coordinates, independently of sidebar
+ * width, scroll offset and the current wallpaper type. */
+html.cgpt-ambient-on:is([data-aurora-site="chatgpt"], [data-aurora-site="claude"], [data-aurora-site="gemini"], [data-aurora-site="grok"],
+  [data-aurora-site="deepseek"], [data-aurora-site="qwen"]) {
+  --aurora-page-header: var(--aurora-opaque-frost-fill);
+  --aurora-page-header-filter: var(--aurora-frost-backdrop);
+  @supports (background-image: -moz-element(#cgpt-ambient-bg)) {
+    --aurora-page-header: linear-gradient(var(--aurora-glass-fill), var(--aurora-glass-fill)),
+      -moz-element(#cgpt-ambient-bg) fixed left top / 100vw 100vh no-repeat var(--theme-bg-color);
+    --aurora-page-header-filter: none;
+  }
+}
+
 /* Explicit selectors keep extension-injected paint scoped in LibreWolf.
  * Native state controls and their descendants retain their original paint.
  * Decorative scroll edges never own glass. Important layer rules take priority
@@ -9,20 +28,11 @@
  * descendants must retain their own native surface material. */
 @property --aurora-scroll-edge { syntax: "*"; inherits: false; initial-value: 0; }
 @layer aurora-scroll-edges {
-  :is(html:root.cgpt-ambient-on :is(
-    .pointer-events-none, [aria-hidden="true"], div:empty, span:empty
-  ):is(.absolute, .fixed, .sticky):is(
-    [class*="top-"], [class*="bottom-"], [class*="inset-y-"],
-    [style*="top:"], [style*="bottom:"]
-  ):is(
-    [class*="backdrop-blur"], [class*="mask-image"],
-    [style*="backdrop-filter"], [style*="mask-image"]
-  ):not(:is(img, video, canvas, svg)):not(:has(img, video, canvas, svg)),
   html:root.cgpt-ambient-on :is(
-    .df-header-backdrop, .df-header-backdrop *, .content-fade-top,
+    :is(div, span, section, aside).pointer-events-none:is(.absolute, .fixed, .sticky):is([class*="backdrop-blur"], [class*="mask-image"], [style*="backdrop-filter"], [style*="mask-image"]):is([class*="top-"], [class*="bottom-"], [class*="inset-y-"], [style*="top:"], [style*="bottom:"]),
+    :is(div, span, section, aside)[aria-hidden="true"]:is(.absolute, .fixed, .sticky):is([class*="backdrop-blur"], [class*="mask-image"], [style*="backdrop-filter"], [style*="mask-image"]):is([class*="top-"], [class*="bottom-"], [class*="inset-y-"], [style*="top:"], [style*="bottom:"]),
+    .df-header-backdrop, .df-header-backdrop > div, .content-fade-top,
     #thread-bottom-container, #thread-bottom-container .content-fade,
-    [class*="threadFooterContentFade"], [class*="threadFooterExtendedContentFade"],
-    [class*="threadFooterBelowComposerFade"],
     [data-thread-scroll-footer], [data-app-shell-main-content-top-fade],
     [data-pip-obstacle="thread-footer"],
     [data-cds-dock-host-fade], [data-cds-dock-masked], [data-cds="ChatComposerChin"],
@@ -33,57 +43,8 @@
     .smrm-card__scroll-up, .smrm-card__scroll-down,
     [data-aurora-surface="toolbar"], [data-aurora-toolbar],
     [data-app-shell-titlebar], header#page-header, [data-testid="chat-header"]
-  )):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *),
-:is(html:root.cgpt-ambient-on :is(
-    .pointer-events-none, [aria-hidden="true"], div:empty, span:empty
-  ):is(.absolute, .fixed, .sticky):is(
-    [class*="top-"], [class*="bottom-"], [class*="inset-y-"],
-    [style*="top:"], [style*="bottom:"]
-  ):is(
-    [class*="backdrop-blur"], [class*="mask-image"],
-    [style*="backdrop-filter"], [style*="mask-image"]
-  ):not(:is(img, video, canvas, svg)):not(:has(img, video, canvas, svg)),
-  html:root.cgpt-ambient-on :is(
-    .df-header-backdrop, .df-header-backdrop *, .content-fade-top,
-    #thread-bottom-container, #thread-bottom-container .content-fade,
-    [class*="threadFooterContentFade"], [class*="threadFooterExtendedContentFade"],
-    [class*="threadFooterBelowComposerFade"],
-    [data-thread-scroll-footer], [data-app-shell-main-content-top-fade],
-    [data-pip-obstacle="thread-footer"],
-    [data-cds-dock-host-fade], [data-cds-dock-masked], [data-cds="ChatComposerChin"],
-    .page-fade-b, .page-fade-b > .bg-page,
-    ms-chat-bottom-overlay, ms-chat-bottom-overlay .bottom-overlay,
-    lx-overflow-carousel .carousel-scrim, input-container .autosuggest-scrim,
-    .cmrm-card__scroll-up, .cmrm-card__scroll-down,
-    .smrm-card__scroll-up, .smrm-card__scroll-down,
-    [data-aurora-surface="toolbar"], [data-aurora-toolbar],
-    [data-app-shell-titlebar], header#page-header, [data-testid="chat-header"]
-  )):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *)::before,
-:is(html:root.cgpt-ambient-on :is(
-    .pointer-events-none, [aria-hidden="true"], div:empty, span:empty
-  ):is(.absolute, .fixed, .sticky):is(
-    [class*="top-"], [class*="bottom-"], [class*="inset-y-"],
-    [style*="top:"], [style*="bottom:"]
-  ):is(
-    [class*="backdrop-blur"], [class*="mask-image"],
-    [style*="backdrop-filter"], [style*="mask-image"]
-  ):not(:is(img, video, canvas, svg)):not(:has(img, video, canvas, svg)),
-  html:root.cgpt-ambient-on :is(
-    .df-header-backdrop, .df-header-backdrop *, .content-fade-top,
-    #thread-bottom-container, #thread-bottom-container .content-fade,
-    [class*="threadFooterContentFade"], [class*="threadFooterExtendedContentFade"],
-    [class*="threadFooterBelowComposerFade"],
-    [data-thread-scroll-footer], [data-app-shell-main-content-top-fade],
-    [data-pip-obstacle="thread-footer"],
-    [data-cds-dock-host-fade], [data-cds-dock-masked], [data-cds="ChatComposerChin"],
-    .page-fade-b, .page-fade-b > .bg-page,
-    ms-chat-bottom-overlay, ms-chat-bottom-overlay .bottom-overlay,
-    lx-overflow-carousel .carousel-scrim, input-container .autosuggest-scrim,
-    .cmrm-card__scroll-up, .cmrm-card__scroll-down,
-    .smrm-card__scroll-up, .smrm-card__scroll-down,
-    [data-aurora-surface="toolbar"], [data-aurora-toolbar],
-    [data-app-shell-titlebar], header#page-header, [data-testid="chat-header"]
-  )):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *)::after {
+  ) {
+    &, &::before, &::after {
       --aurora-scroll-edge: 1 !important;
       --aurora-text-backdrop: none !important;
       --aurora-backdrop-source: initial !important;
@@ -93,34 +54,55 @@
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
     }
+  }
+
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] div:is(
+    [class*="threadFooterContentFade"], [class*="threadFooterExtendedContentFade"],
+    [class*="threadFooterBelowComposerFade"]
+  ) {
+    --aurora-scroll-edge: 1 !important;
+    --aurora-text-backdrop: none !important;
+    --aurora-backdrop-source: initial !important;
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
 }
 
-/* Composer rails are page layout, never a second glass pane behind the input.
- * Clear their own material and pseudo layers from first paint. Non-inheriting
- * edge markers keep both material engines from restoring frost on these rails
- * while every nested native control keeps its own glass and geometry. */
+/* Layout rails share the page backdrop. Clear only their paint owners and
+ * pseudo-elements so nested controls and expanded panels keep their materials. */
 @layer aurora-scroll-edges {
   :is(
     html:root.cgpt-ambient-on [data-aurora-plane],
     /* The current ChatGPT footer paints its fade and solid bottom strip on
      * the parent of the semantic footer. Its CSS-module class changes between
-     * releases, so identify the existing paint owner by its direct child. */
-    html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] :has(> [data-thread-scroll-footer]),
+     * releases, so glass.js marks that direct parent with a stable attribute. */
+    html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] [data-aurora-scroll-footer-host],
     html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] :is(
+      [data-app-navigation-rail], [data-app-navigation-rail] > [aria-hidden="true"].border-e-hairline,
+      #stage-sidebar-tiny-bar,
       #thread-bottom-container, [data-thread-scroll-footer],
       [data-thread-scroll-footer] > [aria-hidden="true"].pointer-events-none.absolute.bg-surface,
       [data-pip-obstacle="thread-footer"], [data-cds-dock-host-fade],
       [data-cds-dock-masked], [data-cds="ChatComposerChin"]
     ),
-    html:root.cgpt-ambient-on[data-aurora-site="claude"] :is(
-      [data-cds="ChatComposer"], [data-composer-card-holder],
-      [data-testid="transcript-bottom-fade"], [data-testid="transcript-bottom-fade"] > div
+    html:root.cgpt-ambient-on[data-aurora-site="gemini"] :is(input-container, side-navigation-v2 bard-sidenav.collapsed),
+    html:root.cgpt-ambient-on[data-aurora-site="aistudio"] :is(
+      ms-navbar-v2 .nav-content.v3-left-nav:not(.expanded), ms-chunk-editor footer
     ),
-    html:root.cgpt-ambient-on[data-aurora-site="gemini"] input-container,
-    html:root.cgpt-ambient-on[data-aurora-site="aistudio"] ms-chunk-editor footer,
-    html:root.cgpt-ambient-on[data-aurora-site="grok"] form:has(.query-bar):not(.query-bar),
-    html:root.cgpt-ambient-on[data-aurora-site="qwen"] .message-input-wrapper,
-    html:root.cgpt-ambient-on[data-aurora-site="deepseek"] #root :is(._871cbca, .d72636e2, ._0fcaa63),
+    html:root.cgpt-ambient-on[data-aurora-site="grok"] :is(
+      [data-variant][data-side] > .bg-surface-base:has(> [data-sidebar="sidebar"]),
+      [data-collapsible="icon"][data-side] > .bg-surface-base > [data-sidebar="sidebar"],
+      form:has(.query-bar):not(.query-bar)
+    ),
+    html:root.cgpt-ambient-on[data-aurora-site="qwen"] :is(
+      .sidebar:is(.sidebar-collapse, .sidebar-floating-collapse), .message-input-wrapper
+    ),
+    html:root.cgpt-ambient-on[data-aurora-site="deepseek"] #root :is(
+      ._871cbca, .d72636e2, ._0fcaa63, .b8812f16 ._1d72f01
+    ),
     html:root.cgpt-ambient-on[data-aurora-site="huggingface"] #app .page-fade-b
   ) {
     &, &::before, &::after {
@@ -129,6 +111,32 @@
       --aurora-backdrop-source: initial !important;
       background: transparent !important;
       border-color: transparent !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+  }
+}
+
+/* Claude's transcript fade is a decorative overlay. Clear the whole fade,
+ * including nested paint layers, and any bottom backing beside the dock. */
+@layer aurora-scroll-edges {
+  html:root.cgpt-ambient-on[data-aurora-site="claude"] :is(
+    [data-chat-input-container], [data-cds="ChatComposerDock"],
+    [data-cds="ChatComposer"], [data-composer-card-holder], [data-cds="ChatComposerChin"],
+    [data-testid="transcript-bottom-fade"], [data-testid="transcript-bottom-fade"] *,
+    :is([data-testid="chat-column-body"], [data-chat-input-container], [data-cds="ChatComposerDock"])
+      > :is(.pointer-events-none, [aria-hidden="true"]):is(.absolute, .fixed).bottom-0:is(
+        .inset-x-0, .w-full
+      ):not(:has(button, a, input, textarea, [contenteditable], [role="button"]))
+  ) {
+    &, &::before, &::after {
+      --aurora-scroll-edge: 1 !important;
+      --aurora-text-backdrop: none !important;
+      --aurora-backdrop-source: initial !important;
+      background: transparent !important;
+      border-color: transparent !important;
+      border-image-source: none !important;
       box-shadow: none !important;
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
@@ -163,12 +171,23 @@ html.cgpt-ambient-on [data-aurora-text-frost-after="true"]::after {
 /* Scroll-edge paint belongs to layout, not to the glass composer. Match page
  * gradients only on decorative layers. Native media and text gradients keep
  * their paint. CSS handles scroll-state changes without a scroll observer. */
-:is(html:root.cgpt-ambient-on :is(
-  .pointer-events-none,
-  [aria-hidden="true"],
-  :is(div, span):empty:is(.absolute, .fixed, .sticky)
+html:root.cgpt-ambient-on :is(div, span):is(.pointer-events-none, [aria-hidden="true"]):is(
+  [class*="bg-gradient-to-"], [class*="bg-linear-to-"]
 ):is(
-  [class*="bg-gradient-to-"], [class*="bg-linear-to-"],
+  [class*="from-bg-"], [class*="via-bg-"], [class*="to-bg-"],
+  [class*="from-page"], [class*="via-page"], [class*="to-page"],
+  [class*="from-background"], [class*="via-background"], [class*="to-background"],
+  [class*="from-surface"], [class*="via-surface"], [class*="to-surface"],
+  [class*="from-token-"], [class*="via-token-"], [class*="to-token-"]
+),
+html:root.cgpt-ambient-on[data-aurora-site="huggingface"]
+  #app .pointer-events-none.absolute.bottom-0:is(.bg-linear-to-t, .bg-gradient-to-t) {
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important; --aurora-backdrop-source: initial !important;
+  -webkit-backdrop-filter: none !important; --aurora-backdrop-source: initial !important;
+}
+html:root.cgpt-ambient-on :is(div, span):is(.pointer-events-none, [aria-hidden="true"]):is(
   [class*="before:bg-gradient-to-"], [class*="after:bg-gradient-to-"],
   [class*="before:bg-linear-to-"], [class*="after:bg-linear-to-"]
 ):is(
@@ -177,78 +196,14 @@ html.cgpt-ambient-on [data-aurora-text-frost-after="true"]::after {
   [class*="from-background"], [class*="via-background"], [class*="to-background"],
   [class*="from-surface"], [class*="via-surface"], [class*="to-surface"],
   [class*="from-token-"], [class*="via-token-"], [class*="to-token-"]
-),
-html:root.cgpt-ambient-on :is(
-  .page-fade-b, .page-fade-b > .bg-page,
-  [data-thread-scroll-footer], [data-app-shell-main-content-top-fade],
-  [data-cds-dock-host-fade], [data-cds-dock-masked],
-  [data-cds="ChatComposerChin"],
-  ms-chat-bottom-overlay, ms-chat-bottom-overlay .bottom-overlay,
-  lx-overflow-carousel .carousel-scrim, input-container .autosuggest-scrim,
-  .cmrm-card__scroll-up, .cmrm-card__scroll-down,
-  .smrm-card__scroll-up, .smrm-card__scroll-down
-),
-html:root.cgpt-ambient-on[data-aurora-site="huggingface"]
-  #app .pointer-events-none.absolute.bottom-0:is(.bg-linear-to-t, .bg-gradient-to-t)):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *),
-:is(html:root.cgpt-ambient-on :is(
-  .pointer-events-none,
-  [aria-hidden="true"],
-  :is(div, span):empty:is(.absolute, .fixed, .sticky)
-):is(
-  [class*="bg-gradient-to-"], [class*="bg-linear-to-"],
-  [class*="before:bg-gradient-to-"], [class*="after:bg-gradient-to-"],
-  [class*="before:bg-linear-to-"], [class*="after:bg-linear-to-"]
-):is(
-  [class*="from-bg-"], [class*="via-bg-"], [class*="to-bg-"],
-  [class*="from-page"], [class*="via-page"], [class*="to-page"],
-  [class*="from-background"], [class*="via-background"], [class*="to-background"],
-  [class*="from-surface"], [class*="via-surface"], [class*="to-surface"],
-  [class*="from-token-"], [class*="via-token-"], [class*="to-token-"]
-),
-html:root.cgpt-ambient-on :is(
-  .page-fade-b, .page-fade-b > .bg-page,
-  [data-thread-scroll-footer], [data-app-shell-main-content-top-fade],
-  [data-cds-dock-host-fade], [data-cds-dock-masked],
-  [data-cds="ChatComposerChin"],
-  ms-chat-bottom-overlay, ms-chat-bottom-overlay .bottom-overlay,
-  lx-overflow-carousel .carousel-scrim, input-container .autosuggest-scrim,
-  .cmrm-card__scroll-up, .cmrm-card__scroll-down,
-  .smrm-card__scroll-up, .smrm-card__scroll-down
-),
-html:root.cgpt-ambient-on[data-aurora-site="huggingface"]
-  #app .pointer-events-none.absolute.bottom-0:is(.bg-linear-to-t, .bg-gradient-to-t)):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *)::before,
-:is(html:root.cgpt-ambient-on :is(
-  .pointer-events-none,
-  [aria-hidden="true"],
-  :is(div, span):empty:is(.absolute, .fixed, .sticky)
-):is(
-  [class*="bg-gradient-to-"], [class*="bg-linear-to-"],
-  [class*="before:bg-gradient-to-"], [class*="after:bg-gradient-to-"],
-  [class*="before:bg-linear-to-"], [class*="after:bg-linear-to-"]
-):is(
-  [class*="from-bg-"], [class*="via-bg-"], [class*="to-bg-"],
-  [class*="from-page"], [class*="via-page"], [class*="to-page"],
-  [class*="from-background"], [class*="via-background"], [class*="to-background"],
-  [class*="from-surface"], [class*="via-surface"], [class*="to-surface"],
-  [class*="from-token-"], [class*="via-token-"], [class*="to-token-"]
-),
-html:root.cgpt-ambient-on :is(
-  .page-fade-b, .page-fade-b > .bg-page,
-  [data-thread-scroll-footer], [data-app-shell-main-content-top-fade],
-  [data-cds-dock-host-fade], [data-cds-dock-masked],
-  [data-cds="ChatComposerChin"],
-  ms-chat-bottom-overlay, ms-chat-bottom-overlay .bottom-overlay,
-  lx-overflow-carousel .carousel-scrim, input-container .autosuggest-scrim,
-  .cmrm-card__scroll-up, .cmrm-card__scroll-down,
-  .smrm-card__scroll-up, .smrm-card__scroll-down
-),
-html:root.cgpt-ambient-on[data-aurora-site="huggingface"]
-  #app .pointer-events-none.absolute.bottom-0:is(.bg-linear-to-t, .bg-gradient-to-t)):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *)::after {
+) {
+  &::before, &::after {
     background: transparent !important;
     box-shadow: none !important;
     backdrop-filter: none !important; --aurora-backdrop-source: initial !important;
     -webkit-backdrop-filter: none !important; --aurora-backdrop-source: initial !important;
   }
+}
 
 /* Flat native fills retain their flat edges. Material never invents a square
  * outline just because a layout box has a background. Each owner resets the
@@ -368,7 +323,7 @@ html.cgpt-light-mode #cgpt-qs-btn svg { color: #000; }
   transform-origin: bottom right;
   color: #fff;
   /* Add transitions for smooth style changes (background/backdrop removed for open glitch) */
-  transition: border-color 0.4s ease, box-shadow 0.4s ease;
+  transition: border-color 0.2s ease;
   /* Panel is hidden by default through its data-state */
 }
 
@@ -378,10 +333,13 @@ html.cgpt-light-mode #cgpt-qs-panel {
 
 /* State-based animation styling */
 #cgpt-qs-panel[data-state="closed"] {
+  display: none;
   opacity: 0;
   transform: scale(0.92) translateY(8px);
   pointer-events: none;
   visibility: hidden;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 #cgpt-qs-panel[data-state="open"] {

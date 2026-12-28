@@ -99,11 +99,20 @@
     A.upgrade?.tagElements?.(root);
   }
 
+  function tagAll(root = document) {
+    if (!A.isEnabled() || !A.site.isSupportedRoute(location.pathname)) return;
+    if (root === document && A.material.restoreSnapshot?.()) {
+      A.upgrade?.tagElements?.(root, true);
+      return;
+    }
+    tagFast(root);
+  }
+
   A.glass = {
     tagFast,
-    tagAll: tagFast,
+    tagAll,
     untag() {
-      const attrs = ['data-aurora-surface', 'data-aurora-surface-edge', 'data-aurora-plane', 'data-aurora-history', 'data-aurora-avatar', 'data-aurora-content', 'data-aurora-upgrade'];
+      const attrs = ['data-aurora-surface', 'data-aurora-surface-edge', 'data-aurora-plane', 'data-aurora-history', 'data-aurora-avatar', 'data-aurora-content', 'data-aurora-upgrade', 'data-aurora-plan-promotion'];
       A.material.clear(document, [...attrs, 'data-aurora-editor', 'data-aurora-glass']);
     },
   };

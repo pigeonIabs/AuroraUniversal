@@ -116,6 +116,15 @@
   "tooltipDisableAnimations": {
     "message": "Отключить анимации открытия/закрытия меню"
   },
+  "labelGlassMaterial": {
+    "message": "Тип стекла"
+  },
+  "glassMaterialFlat": {
+    "message": "Плоское"
+  },
+  "glassMaterialLiquid": {
+    "message": "Жидкое"
+  },
   "labelGlassStyle": {
     "message": "Стиль стекла"
   },
@@ -589,6 +598,15 @@
   },
   "tooltipHideAIWarnings": {
     "message": "Скрывать предупреждения о точности и контенте ИИ на всех поддерживаемых сайтах"
+  },
+  "bgOceanPassage": {
+    "message": "Пролив"
+  },
+  "bgOceanCanopy": {
+    "message": "Полог"
+  },
+  "bgOceanDrift": {
+    "message": "Дрейф"
   },
   "bgPresetOptionDeepOcean": {
     "message": "Глубокий океан"

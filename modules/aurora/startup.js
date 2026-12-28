@@ -43,7 +43,6 @@
         document.documentElement?.classList.remove(A.config.HTML_CLASS);
         A.background.reset();
         document.getElementById(A.config.ID)?.remove();
-        A.background.restoreApp();
       }
     } else if (area === 'local' && changes[settings?.customBgDataKey || A.config.LOCAL_BG_KEY]) {
       localBackground = null;

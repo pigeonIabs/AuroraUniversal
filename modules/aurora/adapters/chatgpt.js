@@ -2,6 +2,13 @@
 (() => {
   'use strict';
   const A = window.AuroraExt;
+  const publicPricingPath = /^(?:\/[a-z]{2}(?:-[a-z]{2,8})?)?\/pricing\/?$/i;
+  const billingPath = /^\/(?:plans|pricing-plan|pricing|checkout|buy-business)(?:\/|$)/;
+  const pricingSurface = '[data-codex-pricing-overlay], [data-pricing-comparison]';
+  const billingError = '.codex-toast-area [data-sonner-toast]:is([data-type="error"], :has(.bg-danger-surface, .bg-danger-solid))';
+  const isBillingPage = () => billingPath.test(location.pathname) || publicPricingPath.test(location.pathname);
+  const isPricingRoute = () => isBillingPage() || /^#(?:team-)?pricing$/.test(location.hash);
+
   Object.assign(A.site, {
     appRoot: '#__next, #root, #web-mobile-root',
     selectors: {
@@ -36,6 +43,10 @@
         'gpt-5.6-sol-high': ['gpt-5.6 sol high', 'high'],
       },
     },
+    isPublicPricingPage: () => publicPricingPath.test(location.pathname),
+    isPricingRoute,
+    protectsBillingControl: node => isBillingPage() || !!node.closest(`${pricingSurface}, ${billingError}`) ||
+      (isPricingRoute() && !!node.closest('[role="dialog"], [role="alertdialog"]')),
     isNewConversation: path => path === '/' || path === '/codex/cloud' || /^\/g\/[^/]+\/?$/.test(path),
     isSupportedRoute: () => true,
   });

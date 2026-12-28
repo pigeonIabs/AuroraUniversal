@@ -70,56 +70,6 @@
     }, 100);
   }
 
-  const positionedApps = new Map();
-
-  function restoreApp(keep = null) {
-    for (const [node, original] of positionedApps) {
-      if (node === keep) continue;
-      for (const [property, value] of Object.entries(original)) {
-        if (node.style.getPropertyValue(property) === value.applied) {
-          if (value.value) node.style.setProperty(property, value.value, value.priority);
-          else node.style.removeProperty(property);
-        }
-      }
-      positionedApps.delete(node);
-    }
-  }
-
-  function ensureAppOnTop() {
-    if (!document.body) return;
-    for (const [node] of positionedApps) if (!node.isConnected) positionedApps.delete(node);
-    // Skip extension-inserted elements to avoid targeting the background container or quick settings as the app container
-    let firstChild = document.body.firstElementChild;
-    while (firstChild && (
-      firstChild.id === cfg.ID || 
-      firstChild.id === cfg.STYLE_ID || 
-      firstChild.id === cfg.QS_BUTTON_ID || 
-      firstChild.id === cfg.QS_PANEL_ID || 
-      firstChild.id === 'aurora-welcome-overlay'
-    )) {
-      firstChild = firstChild.nextElementSibling;
-    }
-    const app =
-      (A.site?.appRoot && document.querySelector(A.site.appRoot)) ||
-      document.getElementById('__next') ||
-      document.querySelector('#root') ||
-      document.querySelector('main') ||
-      firstChild;
-    if (!app) return;
-    restoreApp(app);
-    const saved = positionedApps.get(app);
-    if (saved && Object.entries(saved).every(([property, value]) => app.style.getPropertyValue(property) === value.applied)) return;
-    const cs = getComputedStyle(app);
-    const set = (property, applied) => {
-      if (!positionedApps.has(app)) positionedApps.set(app, {});
-      const saved = positionedApps.get(app);
-      if (!saved[property]) saved[property] = { value: app.style.getPropertyValue(property), priority: app.style.getPropertyPriority(property), applied };
-      app.style.setProperty(property, applied);
-    };
-    if (cs.position === 'static') set('position', 'relative');
-    if (!app.style.zIndex || parseInt(app.style.zIndex || '0', 10) < 0) set('z-index', '0');
-  }
-
   function createLayer(layerId, active = false) {
     const layer = document.createElement('div');
     layer.className = `media-layer${active ? ' active' : ''}`;
@@ -159,11 +109,13 @@
     const wrap = document.createElement('aurora-background');
     wrap.id = ID;
     wrap.className = 'bg-visible';
+    wrap.inert = true;
     wrap.setAttribute('aria-hidden', 'true');
     wrap.style.setProperty('--cgpt-bg-blur-radius', '50px');
     wrap.style.setProperty('--cgpt-object-fit', 'cover');
-    Object.assign(wrap.style, { position: 'fixed', inset: '0', zIndex: '-1', pointerEvents: 'none', overflow: 'hidden' });
-
+    // Keep the wallpaper behind the page without repositioning the site's app
+    // or changing the containing block of its absolutely positioned children.
+    Object.assign(wrap.style, { position: 'fixed', inset: '0', zIndex: '-1', pointerEvents: 'none', overflow: 'clip' });
 
     const haze = document.createElement('div');
     haze.className = 'haze';
@@ -175,6 +127,7 @@
 
   const spaceObservers = new Map();
   let spaceImage;
+  let spaceThumbImage;
   let bodyObserver;
 
   function attachBackground(node) {
@@ -193,17 +146,20 @@
 
   function makeSpaceBackground(preview = false) {
     // Start the existing asset request before CSS layout or the host body.
-    // CSS shares this resource. No canvas, resampling or extra raster is used.
-    if (!spaceImage) {
-      spaceImage = new Image();
-      spaceImage.onload = () => { A.startupTimings.spaceAssetLoaded = performance.now(); };
-      spaceImage.src = chrome.runtime.getURL('assets/space-stars.svg');
+    // Pre-rasterized WebP eliminates the 900KB SVG parse and 2400x2400 CPU feTurbulence filter.
+    let img = preview ? spaceThumbImage : spaceImage;
+    if (!img) {
+      img = new Image();
+      if (!preview) img.onload = () => { A.startupTimings.spaceAssetLoaded = performance.now(); };
+      img.src = chrome.runtime.getURL(preview ? 'assets/themes/space-stars-thumb.webp' : 'assets/space-stars.webp');
+      if (preview) spaceThumbImage = img;
+      else spaceImage = img;
     }
     const sky = document.createElement('div');
     sky.className = 'space-bg';
     const firmament = document.createElement('div');
     firmament.className = 'space-firmament';
-    firmament.style.setProperty('--aurora-space-stars', `url("${spaceImage.src}")`);
+    firmament.style.setProperty('--aurora-space-stars', `url("${img.src}")`);
     firmament.style.setProperty('--space-angle', `${Math.random() * 360}deg`);
     // An off-center celestial pole gives every star the same slow circular path.
     const poleX = 0.36 + Math.random() * 0.28;
@@ -221,18 +177,32 @@
     });
     observer.observe(sky);
     spaceObservers.set(sky, observer);
-    // Twinkles belong to the rotating sky, so they never slip against the stars.
-    for (let index = 0; index < 80; index += 1) {
+    // Twinkles live in a viewport-sized sibling layer so 2px star flickers never
+    // invalidate the 2400px rotated starfield texture every frame.
+    const twinkleLayer = document.createElement('div');
+    twinkleLayer.className = 'space-twinkles';
+    const twinkleCount = preview ? 10 : 16;
+    for (let index = 0; index < twinkleCount; index += 1) {
       const star = document.createElement('span');
       star.className = 'space-twinkle';
       star.style.left = `${Math.random() * 100}%`;
       star.style.top = `${Math.random() * 100}%`;
       star.style.setProperty('--twinkle-size', `${0.85 + Math.random() * 0.9}px`);
-      star.style.setProperty('--twinkle-duration', `${3.8 + Math.random() * 6}s`);
+      star.style.setProperty('--twinkle-duration', `${4.5 + Math.random() * 6}s`);
       star.style.setProperty('--twinkle-delay', `${-Math.random() * 12}s`);
-      firmament.appendChild(star);
+      twinkleLayer.appendChild(star);
     }
-    sky.appendChild(firmament);
+    sky.append(firmament, twinkleLayer);
+    if (!preview) {
+      let angle = parseFloat(firmament.style.getPropertyValue('--space-angle')) || 0;
+      const driftTimer = setInterval(() => {
+        if (!sky.isConnected) { clearInterval(driftTimer); return; }
+        if (document.hidden || document.documentElement.classList.contains('cgpt-animations-disabled')) return;
+        angle = (angle + 0.18) % 360;
+        firmament.style.setProperty('--space-angle', `${angle.toFixed(2)}deg`);
+      }, 4000);
+      spaceObservers.set(sky, { disconnect() { observer.disconnect(); clearInterval(driftTimer); } });
+    }
     for (let index = 0; index < 1; index += 1) {
       const meteor = document.createElement('span');
       meteor.className = 'space-meteor';
@@ -254,7 +224,109 @@
   }
 
   // ========================================================================
-  async function populatePreset(layer, url, preview = false, isCurrent = () => true) {
+  function selectedVariant(url) {
+    return url === '__deep_ocean__'
+      ? A.preferences.normalizeDeepOceanVariant(A.getSettings?.()?.deepOceanVariant) : '';
+  }
+
+  // Cache decoded Image references, alpha-converted scenic lights, and Blob ObjectURLs
+  // across disable/enable cycles so re-enabling Aurora mounts synchronously in <1ms.
+  const decodedAssets = new Map();
+  const alphaLightCache = new Map();
+  let cachedLocalBg = null;
+  let detachedBg = null;
+
+  function cacheDecoded(src, image) {
+    if (!src) return;
+    if (decodedAssets.has(src)) decodedAssets.delete(src);
+    decodedAssets.set(src, image || true);
+    while (decodedAssets.size > 10) decodedAssets.delete(decodedAssets.keys().next().value);
+  }
+
+  // Convert opaque black-background additive light veils (dawn-light / ember-light)
+  // to premultiplied-alpha PNG blobs once during idle time so Gecko composites them
+  // with standard source-over instead of a full-screen mix-blend-mode: screen pass.
+  function upgradeScenicLightToAlpha(src, paintEl) {
+    const existing = alphaLightCache.get(src);
+    if (existing) {
+      if (paintEl?.isConnected) {
+        paintEl.style.backgroundImage = `url("${existing}")`;
+        paintEl.classList.add('scenic-light-alpha');
+      }
+      return;
+    }
+    if (alphaLightCache.has(src)) return;
+    alphaLightCache.set(src, null);
+    const run = () => {
+      const img = decodedAssets.get(src) instanceof Image ? decodedAssets.get(src) : new Image();
+      const process = () => {
+        try {
+          const nw = img.naturalWidth, nh = img.naturalHeight;
+          if (!nw || !nh) return;
+          const scale = Math.min(1, 960 / Math.max(nw, nh));
+          const w = Math.max(1, Math.round(nw * scale));
+          const h = Math.max(1, Math.round(nh * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0, w, h);
+          const id = ctx.getImageData(0, 0, w, h);
+          const d = id.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+            const a = r > g ? (r > b ? r : b) : (g > b ? g : b);
+            if (a === 0) {
+              d[i + 3] = 0;
+            } else {
+              const inv = 255 / a;
+              d[i] = Math.min(255, Math.round(r * inv));
+              d[i + 1] = Math.min(255, Math.round(g * inv));
+              d[i + 2] = Math.min(255, Math.round(b * inv));
+              d[i + 3] = a;
+            }
+          }
+          ctx.putImageData(id, 0, 0);
+          canvas.toBlob(blob => {
+            if (!blob) return;
+            const url = URL.createObjectURL(blob);
+            alphaLightCache.set(src, url);
+            if (paintEl?.isConnected) {
+              paintEl.style.backgroundImage = `url("${url}")`;
+              paintEl.classList.add('scenic-light-alpha');
+            }
+          }, 'image/png');
+        } catch {
+          alphaLightCache.delete(src);
+        }
+      };
+      if (img.complete && img.naturalWidth) process();
+      else {
+        img.onload = process;
+        if (!img.src) img.src = src;
+      }
+    };
+    A.utils.safeRequestIdleCallback(run, { timeout: 600 });
+  }
+
+  function dataUrlToBlobUrl(dataUrl) {
+    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) return dataUrl;
+    try {
+      const comma = dataUrl.indexOf(',');
+      if (comma === -1) return dataUrl;
+      const meta = dataUrl.slice(5, comma);
+      if (!meta.includes(';base64')) return dataUrl;
+      const mime = meta.split(';')[0] || 'application/octet-stream';
+      const bin = atob(dataUrl.slice(comma + 1));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return URL.createObjectURL(new Blob([bytes], { type: mime }));
+    } catch {
+      return dataUrl;
+    }
+  }
+
+  const thumbParts = new Set(['dawn:base', 'dawn:light', 'ember:base', 'ember:light', 'northern-lights:base', 'northern-lights:light']);
+  async function populatePreset(layer, url, { preview = false, variant, isCurrent, firstPaint = false }) {
     layer.dataset.backgroundKind = A.preferences.backgroundKind(url);
     if (url === '__gpt5_animated__') {
       layer.classList.add('gpt5-active');
@@ -266,25 +338,67 @@
       layer.classList.add('space-active');
     } else if (A.preferences.scenicBackgrounds[url]) {
       const name = A.preferences.scenicBackgrounds[url];
+      const artwork = name === 'deep-ocean' ? A.deepOcean.artwork(variant) : name;
       const scene = document.createElement('div');
       scene.className = `scenic-bg scenic-${name}`;
+      scene.dataset.artwork = artwork;
       const parts = name === 'deep-ocean' ? ['base']
         : name === 'northern-lights' ? ['base', 'light', 'landscape'] : ['base', 'light'];
-      const layers = await Promise.all(parts.map(async part => {
-        const image = new Image();
-        image.src = chrome.runtime.getURL(`assets/themes/${name}-${part}.webp`);
-        await image.decode();
+      const sources = parts.map(part => {
+        const suffix = preview && name === 'deep-ocean' ? 'preview'
+          : preview && thumbParts.has(`${artwork}:${part}`) ? `${part}-thumb` : part;
+        return { part, src: chrome.runtime.getURL(`assets/themes/${artwork}-${suffix}.webp`) };
+      });
+      const allDecoded = sources.every(({ src }) => decodedAssets.has(src));
+      if (!allDecoded && !firstPaint) {
+        await Promise.all(sources.map(async ({ src }) => {
+          if (decodedAssets.has(src)) return;
+          const image = new Image();
+          image.src = src;
+          await image.decode();
+          cacheDecoded(src, image);
+        }));
+        if (!isCurrent()) return true;
+      } else if (!allDecoded) {
+        for (const { src } of sources) {
+          if (decodedAssets.has(src)) continue;
+          const image = new Image();
+          image.src = src;
+          image.decode?.().then(() => cacheDecoded(src, image)).catch(() => {});
+        }
+      }
+      const layers = sources.map(({ part, src }) => {
         const paint = document.createElement('div');
         paint.className = `scenic-${part}`;
-        paint.style.backgroundImage = `url("${image.src}")`;
+        if (!preview && part === 'light' && (name === 'dawn' || name === 'ember')) {
+          const alphaUrl = alphaLightCache.get(src);
+          if (alphaUrl) {
+            paint.style.backgroundImage = `url("${alphaUrl}")`;
+            paint.classList.add('scenic-light-alpha');
+          } else {
+            paint.style.backgroundImage = `url("${src}")`;
+            upgradeScenicLightToAlpha(src, paint);
+          }
+        } else {
+          paint.style.backgroundImage = `url("${src}")`;
+        }
         return paint;
-      }));
-      if (!isCurrent()) return true;
+      });
       scene.append(...layers);
+      if (preview && name === 'deep-ocean') {
+        const previous = layer.querySelector('.scenic-bg');
+        if (previous) { A.deepOcean.detach(previous); previous.remove(); }
+      }
       layer.appendChild(scene);
       layer.classList.add('scenic-active');
-      if (name === 'northern-lights') A.northernLights?.attach(scene, preview);
-      if (name === 'deep-ocean') A.deepOcean?.attach(scene, preview);
+      if (name === 'northern-lights') {
+        if (preview) setTimeout(() => { if (scene.isConnected) A.northernLights?.attach(scene, preview); }, 180);
+        else A.northernLights?.attach(scene, preview);
+      }
+      if (name === 'deep-ocean') {
+        if (preview) setTimeout(() => { if (scene.isConnected) A.deepOcean.attach(scene, preview, variant); }, 180);
+        else A.deepOcean.attach(scene, preview, variant);
+      }
     } else return false;
     return true;
   }
@@ -299,30 +413,60 @@
     const overlay = document.createElement('div');
     overlay.className = 'overlay';
     frame.append(layer, overlay);
+    let preparedVariant, revision = 0;
     frame.prepare = async () => {
-      if (!await populatePreset(layer, url, true)) {
+      const variant = selectedVariant(url);
+      if (variant === preparedVariant) return;
+      preparedVariant = variant;
+      const request = ++revision;
+      if (!await populatePreset(layer, url, { preview: true, variant, isCurrent: () => request === revision })) {
         const image = layer.querySelector('img');
         image.style.display = 'block';
         // Only thumbnails request a smaller responsive source. Website sources stay untouched.
         image.sizes = '160px';
         if (!url) image.srcset = BackgroundManager.DEFAULT_SRCSET;
-        image.src = url || BackgroundManager.DEFAULT_SRC;
+        image.src = url && url.endsWith('/assets/grok-4.webp')
+          ? chrome.runtime.getURL('assets/themes/grok-horizon-thumb.webp')
+          : (url || BackgroundManager.DEFAULT_SRC);
       }
     };
-    frame.refresh = () => prepareGradient(layer);
+    frame.refresh = () => {
+      if (revision && preparedVariant !== selectedVariant(url)) {
+        frame.prepare().catch(error => console.error('Theme preview could not load', error));
+      }
+      prepareGradient(layer);
+    };
     return frame;
   }
 
   // Pick readable glass and text colors from the selected image, independently
   // of the website or operating system appearance. Unreadable cross-origin media
   // falls back to the dark palette without changing the theme image itself.
+  const proceduralTints = new Map([
+    ['__space__', { light: false, tint: '#171c32' }],
+    ['__pure_black__', { light: false, tint: '#000' }],
+    ['__gpt5_animated__', { light: false, tint: '#b4a8dc' }],
+  ]);
+  // Precomputed 32x32 average palettes for all bundled theme images so enabling
+  // Aurora never fetches a duplicate image or reads canvas pixels on the main thread.
+  const builtinArtworkPalettes = new Map([
+    ['dawn', { light: false, tint: 'rgb(186 131 152)' }],
+    ['ember', { light: false, tint: 'rgb(13 8 9)' }],
+    ['northern-lights', { light: false, tint: 'rgb(9 21 36)' }],
+    ['deep-ocean', { light: false, tint: 'rgb(13 37 62)' }],
+    ['deep-ocean-canopy', { light: false, tint: 'rgb(12 40 54)' }],
+    ['deep-ocean-drift', { light: false, tint: 'rgb(6 32 48)' }],
+  ]);
+  const sampledPalettes = new Map();
   let contrastRevision = 0;
   function applyThemeContrast(layer, url, isCurrent) {
     const revision = ++contrastRevision;
     const root = document.documentElement;
-    const setLight = light => {
+    const setPalette = (light, tint) => {
       if (revision !== contrastRevision || !isEnabled() || !isCurrent()) return;
-      root.classList.toggle('cgpt-light-mode', light);
+      A.utils.toggleClass(root, 'cgpt-light-mode', light);
+      if (tint) A.utils.setStyle(root, '--aurora-wallpaper-tint', tint);
+      else root.style.removeProperty('--aurora-wallpaper-tint');
       if (!A.site) {
         root.classList.toggle('theme-light', light);
         root.style.colorScheme = light ? 'light' : 'dark';
@@ -332,35 +476,58 @@
       A.embeddedGems?.sync?.();
       A.chatGPTDataWidgets?.sync();
       A.textFrost?.schedule?.();
+      A.liquidGlass?.syncState?.();
     };
-    const sample = source => {
+    const sample = (source, cacheKey) => {
       try {
         const canvas = document.createElement('canvas');
         canvas.width = canvas.height = 32;
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
         ctx.drawImage(source, 0, 0, 32, 32);
         const pixels = ctx.getImageData(0, 0, 32, 32).data;
-        let luminance = 0;
+        let red = 0, green = 0, blue = 0;
         for (let i = 0; i < pixels.length; i += 4) {
-          luminance += 0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2];
+          red += pixels[i];
+          green += pixels[i + 1];
+          blue += pixels[i + 2];
         }
-        setLight(luminance / (pixels.length / 4) > 150);
-      } catch (_) { setLight(false); }
+        const count = pixels.length / 4;
+        const light = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / count > 150;
+        const tint = `rgb(${Math.round(red / count)} ${Math.round(green / count)} ${Math.round(blue / count)})`;
+        if (cacheKey) sampledPalettes.set(cacheKey, { light, tint });
+        setPalette(light, tint);
+      } catch (_) { setPalette(false); }
     };
-    if (['__space__', '__pure_black__', '__gpt5_animated__'].includes(url)) {
-      setLight(false);
+    const procedural = proceduralTints.get(url);
+    if (procedural) {
+      setPalette(procedural.light, procedural.tint);
       return;
     }
-    const scene = A.preferences.scenicBackgrounds[url];
+    const scene = layer.querySelector('.scenic-bg')?.dataset.artwork;
+    if (scene && builtinArtworkPalettes.has(scene)) {
+      const palette = builtinArtworkPalettes.get(scene);
+      setPalette(palette.light, palette.tint);
+      return;
+    }
+    if (url && url.endsWith('/assets/grok-4.webp')) {
+      setPalette(false, 'rgb(84 75 94)');
+      return;
+    }
     const media = layer.querySelector('video[style*="block"], img[style*="block"]');
-    if (scene || (media?.tagName === 'IMG' && /^https?:/.test(media.currentSrc || media.src))) {
+    const src = media?.currentSrc || media?.src || '';
+    if (src && sampledPalettes.has(src)) {
+      const palette = sampledPalettes.get(src);
+      setPalette(palette.light, palette.tint);
+      return;
+    }
+    if (scene || (media?.tagName === 'IMG' && /^https?:/.test(src))) {
       const image = new Image();
       image.crossOrigin = 'anonymous';
-      image.onload = () => sample(image);
-      image.onerror = () => setLight(false);
-      image.src = scene ? chrome.runtime.getURL(`assets/themes/${scene}-base.webp`) : (media.currentSrc || media.src);
-    } else if (media) sample(media);
-    else setLight(false);
+      image.onload = () => sample(image, src);
+      image.onerror = () => setPalette(false);
+      image.src = scene ? chrome.runtime.getURL(`assets/themes/${scene}-base.webp`) : src;
+    } else if (media) sample(media, src);
+    else setPalette(false);
   }
 
   // BACKGROUND MANAGER - State Machine for Reliable Background Switching
@@ -370,7 +537,8 @@
     state: 'idle',
     activeLayerId: 'a',
     currentUrl: null,
-    loadingUrl: null,
+    currentKey: null,
+    loadingKey: null,
     abortController: null,
     generation: 0,
     LOAD_TIMEOUT_MS: 5000,
@@ -444,12 +612,12 @@
       return this.VIDEO_EXTENSIONS.some((ext) => lower.includes(ext)) || lower.startsWith('data:video');
     },
 
-    loadMedia(layer, url, srcset = '') {
+    loadMedia(layer, url, srcset = '', forceVideo = false) {
       if (!layer) return Promise.resolve();
       const image = layer.querySelector('img');
       const video = layer.querySelector('video');
       const source = layer.querySelector('source');
-      const isVideo = this.isVideo(url);
+      const isVideo = forceVideo || this.isVideo(url);
       layer.dataset.backgroundKind = isVideo ? 'motion' : A.preferences.backgroundKind(url);
       const media = isVideo ? video : image;
       const event = isVideo ? 'loadeddata' : 'load';
@@ -475,8 +643,13 @@
           try {
             // A load event does not guarantee that Gecko has a decoded frame.
             // Keep the current layer painted until the replacement is ready.
-            if (!isVideo && image.decode) await image.decode();
+            if (!isVideo && !decodedAssets.has(url) && image.decode) await image.decode();
             if (controller.signal.aborted) throw new Error('Aborted');
+            if (!isVideo && url) {
+              const keep = new Image();
+              keep.src = image.currentSrc || url;
+              cacheDecoded(url, keep);
+            }
           } catch (error) {
             if (this.abortController === controller) this.abortController = null;
             reject(error);
@@ -508,7 +681,7 @@
           if (srcset) { source.srcset = srcset; image.srcset = srcset; }
           else { source.removeAttribute('srcset'); image.removeAttribute('srcset'); }
           image.src = url;
-          if (image.complete && image.naturalWidth) finish();
+          if ((image.complete && image.naturalWidth) || decodedAssets.has(url)) finish();
         }
       });
     },
@@ -529,15 +702,17 @@
 
     async switchTo(url, force = false) {
       url = A.preferences.normalizeBackground(url || '');
+      const variant = selectedVariant(url);
+      const key = variant ? `${url}/${variant}` : url;
       if (this.state === 'loading') {
-        if (url === this.loadingUrl && !force) return;
+        if (key === this.loadingKey && !force) return;
         this.generation += 1;
         this.abort();
         this.state = 'idle';
-        this.loadingUrl = null;
+        this.loadingKey = null;
       }
 
-      if (url === this.currentUrl && !force) return;
+      if (key === this.currentKey && !force) return;
 
       const container = this.getContainer();
       if (!container) return;
@@ -550,23 +725,33 @@
 
       try {
         this.state = 'loading';
-        this.loadingUrl = url;
+        this.loadingKey = key;
         this.cleanLayer(inactiveLayer);
 
-        if (await populatePreset(inactiveLayer, url, false, () => generation === this.generation)) {
+        if (await populatePreset(inactiveLayer, url, { variant, firstPaint, isCurrent: () => generation === this.generation })) {
           if (generation !== this.generation) return;
         } else if (url === '__local__') {
           if (chrome?.runtime?.id && chrome?.storage?.local) {
             const localKey = A.getSettings().customBgDataKey || LOCAL_BG_KEY;
-            const localData = await (A.startup?.takeLocalBackground?.() || new Promise((resolve) => {
-              chrome.storage.local.get(localKey, (res) => {
-                if (chrome.runtime.lastError || !res || !res[localKey]) resolve(null);
-                else resolve(res[localKey]);
-              });
-            }));
+            let localData = !force && cachedLocalBg?.key === localKey ? cachedLocalBg.url : null;
+            if (!localData) {
+              const raw = await (A.startup?.takeLocalBackground?.() || new Promise((resolve) => {
+                chrome.storage.local.get(localKey, (res) => {
+                  if (chrome.runtime.lastError || !res || !res[localKey]) resolve(null);
+                  else resolve(res[localKey]);
+                });
+              }));
+              if (raw) {
+                if (cachedLocalBg?.blobUrl) URL.revokeObjectURL(cachedLocalBg.blobUrl);
+                const objectUrl = dataUrlToBlobUrl(raw);
+                const isBlob = objectUrl !== raw;
+                cachedLocalBg = { key: localKey, url: objectUrl, blobUrl: isBlob ? objectUrl : null, isVideo: this.isVideo(raw) };
+                localData = objectUrl;
+              }
+            }
 
             if (generation !== this.generation) return;
-            if (localData) await this.loadMedia(inactiveLayer, localData);
+            if (localData) await this.loadMedia(inactiveLayer, localData, '', cachedLocalBg?.isVideo);
             else await this.loadDefault(inactiveLayer);
           } else {
             await this.loadDefault(inactiveLayer);
@@ -585,14 +770,15 @@
 
         this.activeLayerId = inactiveLayer.dataset.layerId;
         this.currentUrl = url;
-        this.loadingUrl = null;
+        this.currentKey = key;
+        this.loadingKey = null;
         this.state = 'idle';
         if (!A.site) document.dispatchEvent(new Event('aurora-background-ready'));
 
       } catch (err) {
         if (generation !== this.generation) return;
         this.cleanLayer(inactiveLayer);
-        this.loadingUrl = null;
+        this.loadingKey = null;
         this.state = 'idle';
         if (err.message !== 'Aborted') console.error('Aurora BG switch error:', err);
         if (firstPaint && url) this.switchTo('');
@@ -629,41 +815,83 @@
     if (!isEnabled() || !document.documentElement) return;
     let node = document.getElementById(ID);
     if (!node) {
+      const s = A.getSettings?.() || {};
+      const expectedUrl = A.preferences.normalizeBackground(s.customBgUrl || '');
+      const expectedVariant = selectedVariant(expectedUrl);
+      const expectedKey = expectedVariant ? `${expectedUrl}/${expectedVariant}` : expectedUrl;
+      if (detachedBg && detachedBg.key === expectedKey) {
+        const restored = detachedBg;
+        detachedBg = null;
+        node = restored.node;
+        attachBackground(node);
+        window.addEventListener('resize', onGradientResize, { passive: true });
+        BackgroundManager.currentUrl = restored.url;
+        BackgroundManager.currentKey = restored.key;
+        BackgroundManager.activeLayerId = restored.activeLayerId;
+        BackgroundManager.state = 'idle';
+        applyCustomStyles();
+        const activeLayer = BackgroundManager.getActiveLayer();
+        if (activeLayer) applyThemeContrast(activeLayer, restored.url, () => activeLayer.isConnected && activeLayer.classList.contains('active'));
+        return;
+      }
+      detachedBg = null;
       A.background.reset?.();
       node = makeBgNode();
       attachBackground(node);
       window.addEventListener('resize', onGradientResize, { passive: true });
-      ensureAppOnTop();
       applyCustomStyles();
       updateBackgroundImage();
       A.startupTimings.mounted ??= performance.now();
       A.startupTimings.mountedBeforeBody ??= !document.body;
     } else {
       node.classList.add('bg-visible');
-      ensureAppOnTop();
     }
+  }
+
+  function detachBg() {
+    const bgNode = document.getElementById(ID);
+    const url = BackgroundManager.currentUrl;
+    const isIframeTheme = url === '__northern_lights__' || url === '__deep_ocean__';
+    if (bgNode && !isIframeTheme && BackgroundManager.state === 'idle' && BackgroundManager.currentKey !== null) {
+      window.removeEventListener('resize', onGradientResize);
+      clearTimeout(gradientResize); gradientResize = 0;
+      bodyObserver?.disconnect();
+      bodyObserver = null;
+      bgNode.remove();
+      detachedBg = {
+        node: bgNode,
+        url,
+        key: BackgroundManager.currentKey,
+        activeLayerId: BackgroundManager.activeLayerId,
+      };
+      return;
+    }
+    detachedBg = null;
+    bgNode?.remove();
+    A.background.reset?.();
   }
 
   A.background = A.background || {};
   A.background.create = makeBgNode;
   A.background.createThemePreview = createThemePreview;
-  A.background.restoreApp = restoreApp;
-  A.background.ensureAppOnTop = ensureAppOnTop;
   A.background.manager = BackgroundManager;
   A.background.gradientFrame = gradientFrame;
   A.background.gradientTexture = gradientTexture;
   A.background.show = A.background.show || showBg;
+  A.background.detach = detachBg;
   A.background.applyStyles = A.background.applyStyles || applyCustomStyles;
   A.background.update = A.background.update || updateBackgroundImage;
 
   A.background.reset =
     A.background.reset ||
     (() => {
+      detachedBg = null;
       bodyObserver?.disconnect();
       bodyObserver = null;
       window.removeEventListener('resize', onGradientResize);
       clearTimeout(gradientResize); gradientResize = 0;
-      gradientTextures.clear(); gradientBlobs = new WeakMap();
+      gradientBlobs = new WeakMap();
+      document.documentElement.style.removeProperty('--aurora-wallpaper-tint');
       for (const observer of spaceObservers.values()) observer.disconnect();
       spaceObservers.clear();
       A.northernLights?.reset();
@@ -675,7 +903,8 @@
         // ignore
       }
       BackgroundManager.currentUrl = null;
-      BackgroundManager.loadingUrl = null;
+      BackgroundManager.currentKey = null;
+      BackgroundManager.loadingKey = null;
       BackgroundManager.activeLayerId = 'a';
       BackgroundManager.state = 'idle';
     });

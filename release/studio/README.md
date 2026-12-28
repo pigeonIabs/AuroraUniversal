@@ -24,6 +24,6 @@ The capture clears the isolated profile's cookies, applies explicit background s
 
 `scene.html` uses the production background renderer for standalone media and the closing title. `assemble-launch.cjs` defines the accelerating edit and creates the H.264 MP4 and looping GIFs. `capture.cjs` and `render.cjs` retain the earlier Qwen and Grok demonstration.
 
-The four scenic backgrounds can be regenerated with `python scripts/generate_theme_art.py` from the repository root using NumPy and Pillow. Runtime motion uses two baked WebP layers and CSS transforms.
+The capture helper sets **Flat** glass in the isolated profile. See [Development](../../DEVELOPMENT.md) for the dependencies and commands to regenerate the scenic backgrounds.
 
-`python scripts/prepare_release.py` refreshes the XPI, source package, press kit, and checksums without publishing. The development XPI preserves the local LibreWolf identity. The versioned distribution XPI uses the public Aurora Universal identity.
+`python scripts/prepare_release.py` refreshes the XPI, source package, press kit, and checksums without publishing. Both XPI filenames use the Aurora Universal identity from the manifest.

@@ -3,10 +3,9 @@
   'use strict';
   const A = window.AuroraExt;
   const attributes = ['data-aurora-glass', 'data-aurora-surface', 'data-aurora-code-block',
-    'data-aurora-surface-edge', 'data-aurora-image-toolbar', 'data-aurora-image-top-control', 'data-aurora-work-context',
+    'data-aurora-surface-edge', 'data-aurora-nested', 'data-aurora-image-toolbar', 'data-aurora-image-top-control', 'data-aurora-work-context',
     'data-aurora-library-header', 'data-aurora-editor', 'data-aurora-discovered-surface', 'data-aurora-data-surface'];
   const shells = '[role="menu"], [role="listbox"], [role="dialog"], [role="tooltip"], button, [role="button"]';
-  const excluded = '.sr-only, [hidden], [aria-hidden="true"]';
   // State is communicated by native paint, including thumbs and selected fills.
   // Keep control subtrees outside generic ownership. Explicit Chat/Work
   // material in app-skin.css paints only its existing native selection layer.
@@ -20,22 +19,38 @@
     '[data-state="on"]', '[data-state="off"]',
     '[data-state="active"]:not([role="tabpanel"])', '[data-state="inactive"]:not([role="tabpanel"])',
     '[data-model-picker-power-slider]',
-    '[role="group"]:has(> .bg-background-mode-toggle-track)',
+    '[data-aurora-native-control]',
   ].join(',');
-  const preservesNativePaint = node => A.site?.id === 'chatgpt' &&
-    !!node?.closest?.(nativeControls) && !node.closest(A.ownedUI);
+  const isChatGPT = A.site?.id === 'chatgpt';
+  const preservesNativePaint = node => {
+    if (!isChatGPT || !node?.closest) return false;
+    if (node.closest(A.ownedUI)) return false;
+    if (node.closest(nativeControls)) return true;
+    const group = node.closest('[role="group"]');
+    if (group && group.querySelector(':scope > .bg-background-mode-toggle-track')) {
+      A.utils.setAttribute(group, 'data-aurora-native-control', 'true');
+      return true;
+    }
+    return false;
+  };
   // Chat and Space titles stay clear even when mounted for editing.
   const clearTitles = [A.site.selectors?.conversationTitle, A.site.selectors?.pageTitle].filter(Boolean).join(',');
+  // DIL uses empty painted boxes as data marks, including chart bars and
+  // legend swatches. Their native fill is the content of the element.
   const excludesOwnedPaint = node => preservesNativePaint(node) ||
+    (isChatGPT && node?.getAttribute?.('data-d-component') === 'box' && !node.firstChild) ||
     (clearTitles && node?.matches?.(clearTitles));
   let paint = new WeakMap();
   let pass = 0;
   let environment = '';
   const editorScopes = new Map();
   let editorSequence = 0;
+  const taggedNodes = new Set();
+  let tagSnapshot = null;
 
   function invalidate() {
     paint = new WeakMap();
+    tagSnapshot = null;
   }
 
   function beginPass() {
@@ -45,38 +60,98 @@
   }
 
   function usable(node) {
-    return node?.nodeType === 1 && !node.matches(excluded) && !excludesOwnedPaint(node);
+    return node?.nodeType === 1 && !node.hidden && node.getAttribute('aria-hidden') !== 'true' &&
+      !node.classList.contains('sr-only') && !excludesOwnedPaint(node);
   }
 
   function cachedPaint(node) {
     const cached = paint.get(node);
     const valid = cached && cached.className === node.getAttribute('class') &&
-      cached.style === node.getAttribute('style') && cached.role === node.getAttribute('role') &&
-      (cached.painted || cached.pass === pass);
+      cached.style === node.getAttribute('style') && cached.role === node.getAttribute('role');
     return valid ? cached : null;
   }
 
   function colorAlpha(color) {
-    if (!color || color === 'transparent') return 0;
-    const alpha = color.includes('/') ? color.split('/').pop().replace(')', '').trim() :
-      color.startsWith('rgba(') ? color.slice(5, -1).split(',').pop().trim() : null;
-    if (alpha === null) return 1;
-    return parseFloat(alpha) / (alpha.endsWith('%') ? 100 : 1);
+    if (!color || color === 'transparent' || color === 'rgba(0, 0, 0, 0)') return 0;
+    const slash = color.lastIndexOf('/');
+    if (slash !== -1) {
+      const a = color.slice(slash + 1, color.indexOf(')', slash)).trim();
+      return parseFloat(a) / (a.endsWith('%') ? 100 : 1);
+    }
+    if (color.startsWith('rgba(')) {
+      const comma = color.lastIndexOf(',');
+      return parseFloat(color.slice(comma + 1));
+    }
+    return 1;
+  }
+
+  const FAST_OPAQUE_BG = new Set([
+    'bg-surface', 'bg-surface-secondary', 'bg-surface-tertiary', 'bg-surface-primary',
+    'bg-surface-elevated', 'bg-surface-elevated-secondary',
+    'bg-token-main-surface-primary', 'bg-token-main-surface-secondary', 'bg-token-main-surface-tertiary',
+    'bg-token-sidebar-surface-primary', 'bg-token-sidebar-surface-secondary',
+    'bg-token-bg-primary', 'bg-token-bg-secondary', 'bg-token-bg-tertiary', 'bg-token-bg-tooltip',
+    'bg-token-message-surface', 'bg-composer-primary', 'bg-primary-solid', 'bg-black',
+    'btn-primary', 'btn-secondary', 'popover', 'composer-surface-primary',
+  ]);
+
+  function fastMeasure(node) {
+    if (node.getAttribute('style')) return null;
+    const cl = node.classList;
+    if (!cl || !cl.length) return null;
+    let hasBg = false;
+    let hasEdge = false;
+    for (let i = 0; i < cl.length; i++) {
+      const c = cl[i];
+      if (c === 'hidden' || c === 'contents' || c === 'bg-transparent' || c === 'bg-none') return null;
+      if (FAST_OPAQUE_BG.has(c)) {
+        hasBg = true;
+        if (c === 'btn-primary' || c === 'btn-secondary' || c === 'popover') hasEdge = true;
+      } else if (c === 'border' || (c.startsWith('rounded-') && c !== 'rounded-none')) {
+        hasEdge = true;
+      }
+    }
+    if (!hasBg || !hasEdge) return null;
+    const value = { painted: true, solidFill: true, edge: true, pass,
+      className: node.getAttribute('class'), style: null, role: node.getAttribute('role'), owner: undefined };
+    paint.set(node, value);
+    return value;
   }
 
   function measure(node) {
+    const fast = fastMeasure(node);
+    if (fast) return fast;
     const style = getComputedStyle(node);
-    const bordered = ['Top', 'Right', 'Bottom', 'Left'].every(side =>
-      parseFloat(style[`border${side}Width`]) > 0 &&
-      !['none', 'hidden'].includes(style[`border${side}Style`]) && colorAlpha(style[`border${side}Color`]) > 0);
-    const displayed = style.display !== 'none' && style.display !== 'contents';
-    const fill = colorAlpha(style.backgroundColor);
-    const painted = displayed && (fill > 0 || style.backgroundImage !== 'none' || bordered);
-    // Discovery accepts substantial flat fills. Media, gradients and subtle
-    // hover tints are insufficient evidence of an independent surface.
-    const solidFill = displayed && style.backgroundImage === 'none' && fill >= 0.5;
-    const edge = bordered || ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].some(corner =>
-      parseFloat(style[`border${corner}Radius`]) > 0);
+    const display = style.display;
+    const displayed = display !== 'none' && display !== 'contents';
+    let bordered = false;
+    let fill = 0;
+    let painted = false;
+    let solidFill = false;
+    let edge = false;
+    if (displayed) {
+      fill = colorAlpha(style.backgroundColor);
+      const hasBgImage = style.backgroundImage !== 'none';
+      const btw = style.borderTopWidth;
+      if (btw !== '0px' && parseFloat(btw) > 0 && style.borderTopStyle !== 'none' && style.borderTopStyle !== 'hidden') {
+        if (style.borderRightWidth !== '0px' && style.borderBottomWidth !== '0px' && style.borderLeftWidth !== '0px' &&
+            parseFloat(style.borderRightWidth) > 0 && parseFloat(style.borderBottomWidth) > 0 && parseFloat(style.borderLeftWidth) > 0 &&
+            style.borderRightStyle !== 'none' && style.borderRightStyle !== 'hidden' &&
+            style.borderBottomStyle !== 'none' && style.borderBottomStyle !== 'hidden' &&
+            style.borderLeftStyle !== 'none' && style.borderLeftStyle !== 'hidden' &&
+            colorAlpha(style.borderTopColor) > 0 && colorAlpha(style.borderRightColor) > 0 &&
+            colorAlpha(style.borderBottomColor) > 0 && colorAlpha(style.borderLeftColor) > 0) {
+          bordered = true;
+        }
+      }
+      painted = fill > 0 || hasBgImage || bordered;
+      solidFill = !hasBgImage && fill >= 0.5;
+      edge = bordered ||
+        (style.borderTopLeftRadius !== '0px' && parseFloat(style.borderTopLeftRadius) > 0) ||
+        (style.borderTopRightRadius !== '0px' && parseFloat(style.borderTopRightRadius) > 0) ||
+        (style.borderBottomLeftRadius !== '0px' && parseFloat(style.borderBottomLeftRadius) > 0) ||
+        (style.borderBottomRightRadius !== '0px' && parseFloat(style.borderBottomRightRadius) > 0);
+    }
     const value = { painted, solidFill, edge, pass, className: node.getAttribute('class'),
       style: node.getAttribute('style'), role: node.getAttribute('role'), owner: undefined };
     paint.set(node, value);
@@ -85,27 +160,35 @@
 
   function readBatch(nodes) {
     const pending = [];
-    for (const node of new Set(nodes)) {
+    const seen = new Set();
+    for (let i = 0; i < nodes.length; i++) {
+      const node = nodes[i];
+      if (!node || seen.has(node)) continue;
+      seen.add(node);
       if (!usable(node)) {
         if (excludesOwnedPaint(node)) {
-          for (const attribute of attributes) node.removeAttribute(attribute);
+          for (let j = 0; j < attributes.length; j++) node.removeAttribute(attributes[j]);
         }
         continue;
       }
       if (cachedPaint(node)) continue;
       const saved = [];
-      for (const attribute of attributes) {
+      for (let j = 0; j < attributes.length; j++) {
+        const attribute = attributes[j];
         const value = node.getAttribute(attribute);
         if (value !== null) { saved.push([attribute, value]); node.removeAttribute(attribute); }
       }
       pending.push({ node, saved });
     }
+    if (!pending.length) return;
     try {
-      for (const { node } of pending) measure(node);
+      for (let i = 0; i < pending.length; i++) measure(pending[i].node);
     } finally {
-      for (const { node, saved } of pending) {
-        for (const [attribute, value] of saved) node.setAttribute(attribute, value);
-        if (paint.has(node)) paint.get(node).style = node.getAttribute('style');
+      for (let i = 0; i < pending.length; i++) {
+        const { node, saved } = pending[i];
+        for (let j = 0; j < saved.length; j++) node.setAttribute(saved[j][0], saved[j][1]);
+        const entry = paint.get(node);
+        if (entry) entry.style = node.getAttribute('style');
       }
     }
   }
@@ -117,8 +200,10 @@
     let children = [...node.children];
     for (let depth = 0; depth < 3 && children.length; depth++) {
       const layers = children.filter(child => {
-        if (!child.matches('div, section, article, span') ||
-            child.matches('[role="button"], [role="option"], [role^="menuitem"]')) return false;
+        const tag = child.tagName;
+        if (tag !== 'DIV' && tag !== 'SECTION' && tag !== 'ARTICLE' && tag !== 'SPAN') return false;
+        const role = child.getAttribute('role');
+        if (role === 'button' || role === 'option' || role?.startsWith('menuitem')) return false;
         const rect = child.getBoundingClientRect();
         return Math.abs(rect.left - bounds.left) <= 2 && Math.abs(rect.top - bounds.top) <= 2 &&
           Math.abs(rect.width - bounds.width) <= 4 && Math.abs(rect.height - bounds.height) <= 4;
@@ -130,20 +215,47 @@
   }
 
   function prepare(nodes, newPass = true, refresh = []) {
-    const all = [...new Set(nodes)];
-    if (!all.length) return;
+    if (!nodes || !nodes.length) return;
     if (newPass) beginPass();
-    for (const node of refresh) paint.delete(node);
-    readBatch(all);
-    const candidates = all.filter(usable);
-    // Resolve transparent positioning shells as a batch too. A menu item or
-    // icon never becomes the paint owner of its larger interaction container.
-    const pending = candidates.filter(node => !paint.get(node).painted && node.matches(shells));
-    const layers = pending.map(node => [node, structuralLayers(node)]);
-    readBatch(layers.flatMap(([, groups]) => groups.flat()));
-    for (const [node, groups] of layers) {
-      paint.get(node).owner = groups.flat().find(layer => usable(layer) && paint.get(layer)?.painted) || null;
+    for (let i = 0; i < refresh.length; i++) paint.delete(refresh[i]);
+    readBatch(nodes);
+    const pending = [];
+    const seen = new Set();
+    for (let i = 0; i < nodes.length; i++) {
+      const node = nodes[i];
+      if (!node || seen.has(node)) continue;
+      seen.add(node);
+      if (!usable(node)) continue;
+      const entry = paint.get(node);
+      if (entry && !entry.painted && entry.owner === undefined && node.matches(shells)) {
+        pending.push(node);
+      }
     }
+    if (!pending.length) return;
+    const layers = pending.map(node => [node, structuralLayers(node)]);
+    const flatLayers = [];
+    for (let i = 0; i < layers.length; i++) {
+      const groups = layers[i][1];
+      for (let j = 0; j < groups.length; j++) {
+        for (let k = 0; k < groups[j].length; k++) flatLayers.push(groups[j][k]);
+      }
+    }
+    readBatch(flatLayers);
+    for (let i = 0; i < layers.length; i++) {
+      const [node, groups] = layers[i];
+      let found = null;
+      outer: for (let j = 0; j < groups.length; j++) {
+        for (let k = 0; k < groups[j].length; k++) {
+          const layer = groups[j][k];
+          if (usable(layer) && paint.get(layer)?.painted) { found = layer; break outer; }
+        }
+      }
+      paint.get(node).owner = found;
+    }
+  }
+
+  function trackTagged(node) {
+    if (node) taggedNodes.add(node);
   }
 
   function owner(node, allowTransparent = false) {
@@ -160,12 +272,36 @@
     }
     if (!target) return null;
     A.utils.setAttribute(target, 'data-aurora-surface-edge', paint.get(target).edge ? 'true' : 'false');
+    taggedNodes.add(target);
     return target;
   }
 
   function clear(root, names = attributes) {
-    for (const node of A.utils.matchingElements(root, names.map(name => `[${name}]`).join(','))) {
-      for (const name of names) node.removeAttribute(name);
+    if (root === document && taggedNodes.size) {
+      const entries = [];
+      for (const node of taggedNodes) {
+        if (!node.isConnected) continue;
+        const saved = [];
+        for (let i = 0; i < names.length; i++) {
+          const val = node.getAttribute(names[i]);
+          if (val !== null) {
+            saved.push([names[i], val]);
+            node.removeAttribute(names[i]);
+          }
+        }
+        if (saved.length) entries.push([node, saved]);
+      }
+      if (names.length >= attributes.length) {
+        tagSnapshot = entries.length ? { url: location.href, body: document.body, entries } : null;
+        taggedNodes.clear();
+      }
+    }
+    // Also clean any non-tracked attributes (e.g. image-viewer/work-context/plane).
+    const extra = root === document ? names.filter(n => !attributes.includes(n)) : names;
+    if (extra.length) {
+      for (const node of A.utils.matchingElements(root, extra.map(name => `[${name}]`).join(','))) {
+        for (let i = 0; i < names.length; i++) node.removeAttribute(names[i]);
+      }
     }
     if (names.includes('data-aurora-editor')) {
       for (const [node, name] of editorScopes) {
@@ -175,6 +311,24 @@
         }
       }
     }
+  }
+
+  function restoreSnapshot() {
+    if (!tagSnapshot || tagSnapshot.url !== location.href || tagSnapshot.body !== document.body) {
+      tagSnapshot = null;
+      return false;
+    }
+    const entries = tagSnapshot.entries;
+    tagSnapshot = null;
+    let restored = 0;
+    for (let i = 0; i < entries.length; i++) {
+      const [node, attrs] = entries[i];
+      if (!node.isConnected) continue;
+      for (let j = 0; j < attrs.length; j++) node.setAttribute(attrs[j][0], attrs[j][1]);
+      taggedNodes.add(node);
+      restored++;
+    }
+    return restored > 0;
   }
 
   const editorSelector = 'textarea:not([readonly]):not([disabled]), [contenteditable="true"], [contenteditable="plaintext-only"]';
@@ -239,7 +393,7 @@
 
   const hasSolidFill = node => usable(node) && !!paint.get(node)?.solidFill;
 
-  A.material = { prepare, owner, invalidate, clear, attributes, editorCandidates, tagEditors, isPainted, hasSolidFill };
+  A.material = { prepare, owner, invalidate, clear, attributes, editorCandidates, tagEditors, isPainted, hasSolidFill, trackTagged, restoreSnapshot };
 
   // Responsive native geometry remains authoritative. Only current owners need
   // remeasurement when a breakpoint changes the surface's shape.

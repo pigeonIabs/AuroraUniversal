@@ -84,5 +84,79 @@
     return control;
   }
 
-  A.glassControl = { create, bind, render, styleRange };
+  function createMaterialSwitch(id, settings, onChange) {
+    const toggle = document.createElement('div');
+    toggle.id = id;
+    toggle.className = 'aurora-material-toggle';
+    toggle.setAttribute('role', 'radiogroup');
+    toggle.setAttribute('aria-label', message('labelGlassMaterial'));
+
+    const pill = document.createElement('span');
+    pill.className = 'aurora-material-pill';
+    pill.setAttribute('aria-hidden', 'true');
+    toggle.append(pill);
+
+    const options = [
+      { value: 'flat', key: 'glassMaterialFlat', fallback: 'Flat' },
+      { value: 'liquid', key: 'glassMaterialLiquid', fallback: 'Liquid' },
+    ];
+    const buttons = options.map(({ value, key, fallback }) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'aurora-material-option';
+      btn.setAttribute('role', 'radio');
+      btn.dataset.value = value;
+      const text = message(key);
+      btn.textContent = text === key ? fallback : text;
+      toggle.append(btn);
+      return btn;
+    });
+
+    let current = '';
+    const applyState = (nextSettings, animate = false) => {
+      const value = nextSettings?.glassMaterial === 'flat' ? 'flat' : 'liquid';
+      const changed = current && current !== value;
+      current = value;
+      toggle.dataset.material = value;
+      for (const btn of buttons) {
+        const active = btn.dataset.value === value;
+        btn.setAttribute('aria-checked', String(active));
+        btn.tabIndex = active ? 0 : -1;
+      }
+      if (value === 'liquid') {
+        A.liquidGlass?.attachPill?.(pill);
+        if (animate && changed) A.liquidGlass?.trackPillMotion?.(pill, 400);
+      } else {
+        A.liquidGlass?.detachPill?.(pill);
+      }
+    };
+
+    const select = value => {
+      if (value === current) return;
+      applyState({ glassMaterial: value }, true);
+      onChange?.({ glassMaterial: value });
+    };
+
+    toggle.addEventListener('click', event => {
+      const btn = event.target.closest('.aurora-material-option');
+      if (btn) select(btn.dataset.value);
+    });
+    toggle.addEventListener('keydown', event => {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === ' ' || event.key === 'Enter') {
+        event.preventDefault();
+        const next = current === 'flat' ? 'liquid' : 'flat';
+        select(next);
+        buttons.find(b => b.dataset.value === next)?.focus();
+      }
+    });
+
+    toggle.syncMaterial = next => applyState(next, false);
+    toggle.refreshLens = () => {
+      if (current === 'liquid') A.liquidGlass?.attachPill?.(pill);
+    };
+    applyState(settings, false);
+    return toggle;
+  }
+
+  A.glassControl = { create, createMaterialSwitch, bind, render, styleRange };
 })();

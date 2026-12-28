@@ -1,5 +1,7 @@
-/* Shared Aurora theme tokens and background paint for sites and the toolbar preview. */
-html.cgpt-ambient-on {
+/* Shared Aurora theme tokens and background paint for sites and the toolbar preview.
+ * Keep static Aurora-only tokens on :root so toggling .cgpt-ambient-on avoids
+ * invalidating 60+ inherited custom properties across the entire document. */
+:root {
   /* Base Colors & Background */
   --theme-bg-color: #000;
   --theme-text-primary: #f0f4f8;
@@ -25,11 +27,7 @@ html.cgpt-ambient-on {
   --user-bubble-border: rgba(255, 255, 255, 0.25);
   --sidebar-glass-blur: var(--aurora-glass-blur, 22px);
   --sidebar-glass-sat: 140%;
-  --sidebar-glass-bg: rgba(18, 22, 28, 0.28);
-  --sidebar-glass-stroke: rgba(255, 255, 255, 0.08);
   --sidebar-glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-  --sidebar-sticky-highlight: rgba(255,255,255,0.06);
-  --sidebar-gradient-overlay: linear-gradient( to bottom, rgba(255,255,255,0.015), rgba(0,0,0,0.015) );
   --sidebar-glass-radius: 16px;
 
   /* --- THEME: CLEAR GLASS --- */
@@ -54,7 +52,6 @@ html.cgpt-ambient-on {
   --aurora-glass-glow: transparent;
   --aurora-glass-fill-opacity: 100%;
   --aurora-glass-fill: var(--aurora-glass-bg);
-  --aurora-sidebar-glass-fill: color-mix(in srgb, var(--sidebar-glass-bg) var(--aurora-glass-fill-opacity), var(--aurora-clear-bg));
   --aurora-clear-bg: var(--clear-bg);
   --aurora-clear-border: var(--clear-border);
   --aurora-clear-shadow: var(--clear-shadow);
@@ -97,11 +94,7 @@ html.cgpt-ambient-on.cgpt-light-mode {
   --composer-border: rgba(0,0,0,0.09);
   --composer-shadow: 0 6px 26px rgba(0,0,0,0.20);
   --user-bubble-border: rgba(0, 0, 0, 0.12);
-  --sidebar-glass-bg: rgba(32, 36, 42, 0.22);
-  --sidebar-glass-stroke: rgba(0, 0, 0, 0.072);
   --sidebar-glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
-  --sidebar-sticky-highlight: rgba(0,0,0,0.06);
-  --sidebar-gradient-overlay: linear-gradient( to bottom, rgba(0,0,0,0.015), rgba(255,255,255,0.015) );
 }
 
 /* --- Switch Component Overrides --- */
@@ -118,11 +111,17 @@ html.cgpt-light-mode {
 }
 
 /* The slider changes material continuously, including the switch surfaces. */
-html.cgpt-ambient-on {
+:root {
   --switch-bg: color-mix(in srgb, rgba(0, 0, 0, 0.25) var(--aurora-glass-fill-opacity), var(--clear-bg));
   --switch-border: color-mix(in srgb, rgba(255, 255, 255, 0.08) var(--aurora-glass-fill-opacity), var(--clear-border));
   --switch-glider-bg: color-mix(in srgb, rgba(255, 255, 255, 0.12) var(--aurora-glass-fill-opacity), rgba(255, 255, 255, 0.15));
   --switch-glider-border: color-mix(in srgb, rgba(255, 255, 255, 0.15) var(--aurora-glass-fill-opacity), var(--clear-border));
+  --aurora-glass-fill: color-mix(in srgb, var(--aurora-glass-bg) var(--aurora-glass-fill-opacity), var(--aurora-clear-bg));
+  --aurora-glass-bg: var(--composer-bg);
+  --aurora-glass-border: color-mix(in srgb, var(--composer-border) var(--aurora-glass-fill-opacity), var(--aurora-clear-border));
+  --aurora-glass-glow: color-mix(in srgb, transparent var(--aurora-glass-fill-opacity), var(--aurora-clear-glow));
+  --aurora-glass-shadow: var(--composer-shadow);
+  --aurora-glass-saturate: 100%;
 }
 html.cgpt-ambient-on.cgpt-light-mode {
   --switch-bg: color-mix(in srgb, rgba(0, 0, 0, 0.05) var(--aurora-glass-fill-opacity), var(--clear-bg-light));
@@ -138,21 +137,12 @@ html.cgpt-light-mode {
   --aurora-clear-glow: var(--clear-glow-light);
 }
 
-html.cgpt-ambient-on {
-  --aurora-glass-fill: color-mix(in srgb, var(--aurora-glass-bg) var(--aurora-glass-fill-opacity), var(--aurora-clear-bg));
-}
-
-/* One continuous material replaces the former binary appearance presets. */
-html.cgpt-ambient-on {
-  --aurora-glass-bg: var(--composer-bg);
-  --aurora-glass-border: color-mix(in srgb, var(--composer-border) var(--aurora-glass-fill-opacity), var(--aurora-clear-border));
-  --aurora-glass-glow: color-mix(in srgb, transparent var(--aurora-glass-fill-opacity), var(--aurora-clear-glow));
-  --aurora-glass-shadow: var(--composer-shadow);
-  --aurora-glass-saturate: 100%;
-}
-
 /* --- Background Container & Media --- */
-:is(#cgpt-ambient-bg, .aurora-theme-preview) { position: fixed; inset: 0; z-index: -1; pointer-events: none; background-color: var(--theme-bg-color); opacity: 1; contain: paint; overflow: hidden; }
+/* Clip oversized artwork without creating scroll containers, including when
+ * the host site styles media or overlays as interactive elements. */
+:is(#cgpt-ambient-bg, .aurora-theme-preview) { position: fixed; inset: 0; z-index: -1; pointer-events: none; background-color: var(--theme-bg-color); opacity: 1; contain: strict; overflow: clip; }
+#cgpt-ambient-bg, #cgpt-ambient-bg * { pointer-events: none !important; }
+#cgpt-ambient-bg, #cgpt-ambient-bg > * { overflow: clip !important; }
 /* Gallery blur is fixed independently of the selected website's blur settings. */
 .aurora-theme-preview {
   --cgpt-bg-blur-radius: 50px;
@@ -180,7 +170,7 @@ html.cgpt-bg-anim-disabled :is(#cgpt-ambient-bg, .aurora-theme-preview) { transi
   opacity: 1;
   z-index: 0;
 }
-:is(#cgpt-ambient-bg, .aurora-theme-preview) img { filter: blur(var(--cgpt-bg-blur-radius, 50px)); }
+:is(#cgpt-ambient-bg, .aurora-theme-preview) img { filter: blur(var(--cgpt-bg-blur-radius, 50px)); transform: translateZ(0); }
 /* Image blur never leaks into moving media. Each has an independent value. */
 :is(#cgpt-ambient-bg, .aurora-theme-preview) :is(video, .animated-bg, .scenic-bg, .space-bg),
 :is(#cgpt-ambient-bg, .aurora-theme-preview) [data-background-kind="motion"] img {
@@ -199,7 +189,7 @@ html.cgpt-ambient-on :is(#cgpt-ambient-bg, .aurora-theme-preview) .haze { displa
 @keyframes move-blob-1 { 0% { transform: scale(1) translate(0px, 0px); } 33% { transform: scale(1.1) translate(calc(var(--aurora-scene-vw, 1vw) * 30), calc(var(--aurora-scene-vh, 1vh) * -15)); } 66% { transform: scale(0.9) translate(calc(var(--aurora-scene-vw, 1vw) * -20), calc(var(--aurora-scene-vh, 1vh) * 20)); } 100% { transform: scale(1) translate(0px, 0px); } }
 @keyframes move-blob-2 { 0% { transform: scale(1) translate(0px, 0px); } 33% { transform: scale(1.2) translate(calc(var(--aurora-scene-vw, 1vw) * -25), calc(var(--aurora-scene-vh, 1vh) * 10)); } 66% { transform: scale(0.8) translate(calc(var(--aurora-scene-vw, 1vw) * 15), calc(var(--aurora-scene-vh, 1vh) * -20)); } 100% { transform: scale(1) translate(0px, 0px); } }
 @keyframes move-blob-3 { 0% { transform: scale(1) translate(0px, 0px); } 33% { transform: scale(1.15) translate(calc(var(--aurora-scene-vw, 1vw) * 20), calc(var(--aurora-scene-vh, 1vh) * 20)); } 66% { transform: scale(0.85) translate(calc(var(--aurora-scene-vw, 1vw) * -30), calc(var(--aurora-scene-vh, 1vh) * -10)); } 100% { transform: scale(1) translate(0px, 0px); } }
-:is(#cgpt-ambient-bg, .aurora-theme-preview) .animated-bg { display: none; z-index: 0; overflow: hidden; position: relative; }
+:is(#cgpt-ambient-bg, .aurora-theme-preview) .animated-bg { display: none; z-index: 0; overflow: clip; position: relative; }
 :is(#cgpt-ambient-bg, .aurora-theme-preview) .media-layer.gpt5-active .animated-bg { display: block; }
 /* Animated Gradient previews use the preset's dark palette regardless of the popup palette. */
 .aurora-theme-preview .animated-bg { background-color: #000; }
@@ -223,10 +213,11 @@ html.cgpt-ambient-on.cgpt-light-mode #cgpt-ambient-bg .animated-bg .blob:nth-chi
 
 /* Space starts sharp and uses motion blur only when explicitly adjusted. */
 /* Scenic artwork is decoded before switching. Northern Lights adds continuous radiance. */
-:is(#cgpt-ambient-bg, .aurora-theme-preview) .scenic-bg { position: absolute; inset: 0; overflow: hidden; background: #02080e; }
+:is(#cgpt-ambient-bg, .aurora-theme-preview) .scenic-bg { position: absolute; inset: 0; overflow: clip; background: #02080e; }
 :is(#cgpt-ambient-bg, .aurora-theme-preview) .scenic-base,
 :is(#cgpt-ambient-bg, .aurora-theme-preview) .scenic-light { position: absolute; inset: -6%; background-size: cover; background-position: center; background-repeat: no-repeat; }
 :is(#cgpt-ambient-bg, .aurora-theme-preview) .scenic-light { mix-blend-mode: screen; will-change: transform; transform-origin: 50% 15%; }
+:is(#cgpt-ambient-bg, .aurora-theme-preview) .scenic-light.scenic-light-alpha { mix-blend-mode: normal; }
 :is(#cgpt-ambient-bg, .aurora-theme-preview) .scenic-northern-lights :is(.scenic-base, .scenic-light) { inset: 0; will-change: auto; background-position: 50% 40%; }
 :is(#cgpt-ambient-bg, .aurora-theme-preview) .northern-lights-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; mix-blend-mode: screen; }
 :is(#cgpt-ambient-bg, .aurora-theme-preview) .northern-lights-live .scenic-light { visibility: hidden; }
@@ -239,11 +230,10 @@ html.cgpt-ambient-on.cgpt-light-mode #cgpt-ambient-bg .animated-bg .blob:nth-chi
 
 :is(#cgpt-ambient-bg, .aurora-theme-preview) .scenic-dawn .scenic-light { animation: aurora-cloud-drift 72s ease-in-out infinite alternate; }
 :is(#cgpt-ambient-bg, .aurora-theme-preview) .scenic-ember .scenic-light { animation: aurora-ember-drift 56s ease-in-out infinite alternate; }
-/* Deep Ocean preserves the original quiet, dark open-water composition.
- * The static frame and live field share their crop and radiance equations. */
+/* Each ocean painting supplies its own first frame until the worker is ready. */
 :is(#cgpt-ambient-bg, .aurora-theme-preview) .scenic-deep-ocean .scenic-base {
   inset: 0;
-  background-position: 38% 0%;
+  background-position: 50% 0;
   will-change: auto;
 }
 :is(#cgpt-ambient-bg, .aurora-theme-preview) .deep-ocean-canvas {
@@ -256,14 +246,52 @@ html.cgpt-ambient-on.cgpt-light-mode #cgpt-ambient-bg .animated-bg .blob:nth-chi
 }
 :is(#cgpt-ambient-bg, .aurora-theme-preview) .deep-ocean-live .deep-ocean-canvas { visibility: visible; }
 :is(#cgpt-ambient-bg, .aurora-theme-preview) .deep-ocean-live .scenic-base { visibility: hidden; }
-:is(#cgpt-ambient-bg, .aurora-theme-preview) .deep-ocean-life {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  pointer-events: none;
+
+/* This small row belongs to the selected Deep Ocean tile. The swatches are
+ * first frames so only the main thumbnail needs a live renderer. */
+.aurora-ocean-variants[hidden] { display: none !important; }
+.aurora-ocean-variants:not([hidden]) {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
 }
+.aurora-ocean-variants label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 32px;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--popup-text, var(--theme-text-primary));
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.aurora-ocean-variants input[type="radio"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  clip-path: inset(50%);
+}
+.aurora-ocean-variants img {
+  width: 38%;
+  max-width: 48px;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.aurora-ocean-variants input:checked + img {
+  outline: 2px solid var(--primary-accent, #4f8cff);
+  outline-offset: 2px;
+}
+.aurora-ocean-variants input:checked ~ span { font-weight: 600; }
+.aurora-ocean-variants label:hover span,
+.aurora-ocean-variants input:focus-visible ~ span { text-decoration: underline; text-underline-offset: 3px; }
+
 @keyframes aurora-cloud-drift { from { transform: translate(-2%, 1%) scale(1); } to { transform: translate(2%, -1%) scale(1.04); } }
 @keyframes aurora-ember-drift { from { transform: translateY(2%) scale(1); opacity: .7; } to { transform: translateY(-2%) scale(1.03); opacity: 1; } }
 :is(#cgpt-ambient-bg, .aurora-theme-preview) .media-layer:not(.active) .scenic-light,
@@ -277,7 +305,7 @@ html.cgpt-animations-disabled :is(#cgpt-ambient-bg, .aurora-theme-preview) .scen
 :is(#cgpt-ambient-bg, .aurora-theme-preview) .space-bg {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  overflow: clip;
   background-color: #010102;
 }
 :is(#cgpt-ambient-bg, .aurora-theme-preview) .space-firmament {
@@ -289,23 +317,21 @@ html.cgpt-animations-disabled :is(#cgpt-ambient-bg, .aurora-theme-preview) .scen
   background-position: center;
   transform: translate(-50%, -50%) rotate(var(--space-angle));
   transform-origin: center;
-  will-change: transform;
-  /* Keep the baked dust steady. Only individual stars change brightness. */
-  animation: aurora-sidereal-drift 8100s linear infinite;
 }
-@keyframes aurora-sidereal-drift {
-  from { transform: translate(-50%, -50%) rotate(var(--space-angle)); }
-  to { transform: translate(-50%, -50%) rotate(calc(var(--space-angle) + 360deg)); }
+:is(#cgpt-ambient-bg, .aurora-theme-preview) .space-twinkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  contain: strict;
 }
 :is(#cgpt-ambient-bg, .aurora-theme-preview) .space-twinkle {
   position: absolute;
   width: var(--twinkle-size, 2px);
   height: var(--twinkle-size, 2px);
   background: #dbe5f4;
-  box-shadow: 0 0 3px 1px rgba(179, 202, 237, 0.28);
+  border-radius: 50%;
   opacity: 0.35;
-  will-change: opacity;
-  animation: aurora-star-flicker var(--twinkle-duration) var(--twinkle-delay) infinite ease-in-out;
+  animation: aurora-star-flicker var(--twinkle-duration) var(--twinkle-delay) infinite steps(8, end);
 }
 @keyframes aurora-star-flicker {
   0%, 100% { opacity: 0.14; }

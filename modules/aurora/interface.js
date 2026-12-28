@@ -12,7 +12,38 @@
   const roles = ['sidebar', 'history', 'avatar', 'content', 'composer', 'toolbar'];
   const roleSelector = role => selectors[role] || chatgpt[role] || (role === 'composer' ? 'form[data-chatgpt-composer], #thread-bottom-container form' : '');
   const matching = (root, selector) => A.utils.matchingElements(root, selector);
+  const taggedByRole = new Map(roles.map(r => [r, new Set()]));
+  const widthTagged = new Set();
   let widthOwners = new WeakSet();
+  let roleSnapshot = null;
+
+  function restoreSnapshot() {
+    if (!roleSnapshot || roleSnapshot.url !== location.href || roleSnapshot.body !== document.body) {
+      roleSnapshot = null;
+      return false;
+    }
+    const s = A.getSettings();
+    const key = `${!!s.blurChatHistory}|${!!s.blurAvatar}|${!!s.cinemaMode}|${!!s.focusMode}`;
+    if (roleSnapshot.key !== key) {
+      roleSnapshot = null;
+      return false;
+    }
+    const { entries, widths } = roleSnapshot;
+    roleSnapshot = null;
+    for (let i = 0; i < entries.length; i++) {
+      const [role, node] = entries[i];
+      if (!node.isConnected) continue;
+      A.utils.toggleAttribute(node, `data-aurora-${role}`, true);
+      taggedByRole.get(role).add(node);
+    }
+    for (let i = 0; i < widths.length; i++) {
+      if (!widths[i].isConnected) continue;
+      A.utils.toggleAttribute(widths[i], 'data-aurora-width', true);
+      widthTagged.add(widths[i]);
+      widthOwners.add(widths[i]);
+    }
+    return true;
+  }
   function tagWidth(node) {
     if (!A.getSettings().cinemaMode) return;
     for (let owner = node, depth = 0; owner && owner !== document.body && depth < 8; owner = owner.parentElement) {
@@ -22,28 +53,47 @@
       if (widthOwners.has(owner)) continue;
       widthOwners.add(owner);
       const limit = getComputedStyle(owner).maxWidth;
-      if (limit && limit !== 'none' && limit !== '100%') A.utils.toggleAttribute(owner, 'data-aurora-width', true);
+      if (limit && limit !== 'none' && limit !== '100%') {
+        A.utils.toggleAttribute(owner, 'data-aurora-width', true);
+        widthTagged.add(owner);
+      }
     }
   }
 
-  function tagElements(root = document) {
+  function tagElements(root = document, useSnapshot = false) {
     if (!A.isActive() || root.closest?.(A.ownedUI)) return;
+    if (useSnapshot && root === document && restoreSnapshot()) return;
+    roleSnapshot = null;
+    const settings = A.getSettings();
     for (const role of roles) {
-      const settings = A.getSettings();
       if (role === 'history' && !settings.blurChatHistory) continue;
       if (role === 'avatar' && !settings.blurAvatar) continue;
       if ((role === 'content' || role === 'composer') && !settings.cinemaMode) continue;
       if (role === 'sidebar' && !settings.focusMode) continue;
       const selector = roleSelector(role);
-      for (const node of matching(root, `${selector || ':not(*)'}, [data-aurora-${role}]`)) {
-        if (node.closest(A.ownedUI)) continue;
-        if (role === 'toolbar' && node.tagName === 'FOOTER') continue;
-        A.utils.toggleAttribute(node, `data-aurora-${role}`, !!selector && node.matches(selector));
-        if ((role === 'content' || role === 'composer') && node.matches(selector)) tagWidth(node);
+      const attr = `data-aurora-${role}`;
+      const set = taggedByRole.get(role);
+      const query = set.size ? `${selector || ':not(*)'}, [${attr}]` : selector;
+      if (query) {
+        for (const node of matching(root, query)) {
+          if (node.closest(A.ownedUI)) continue;
+          if (role === 'toolbar' && node.tagName === 'FOOTER') continue;
+          const active = !!selector && node.matches(selector);
+          A.utils.toggleAttribute(node, attr, active);
+          if (active) {
+            set.add(node);
+            if (role === 'content' || role === 'composer') tagWidth(node);
+          } else {
+            set.delete(node);
+          }
+        }
       }
       // Editors, history labels and avatars can mount inside an existing owner.
       const owner = selector && root.closest?.(selector);
-      if (owner && !owner.closest(A.ownedUI)) A.utils.toggleAttribute(owner, `data-aurora-${role}`, true);
+      if (owner && !owner.closest(A.ownedUI)) {
+        A.utils.toggleAttribute(owner, attr, true);
+        set.add(owner);
+      }
     }
   }
 
@@ -60,7 +110,8 @@
     const queue = !!editor && !!composer && (A.site.id === 'chatgpt' || !!workflow?.send && !!workflow?.stop) &&
       !!(A.dom.findComposerButton(editor, 'send') || A.dom.findComposerButton(editor, 'stop'));
     const result = {
-      focusMode: present('sidebar') || present('toolbar'), blurChatHistory: present('history'), blurAvatar: present('avatar'),
+      // Privacy must be configurable before the first history row mounts.
+      focusMode: present('sidebar') || present('toolbar'), blurChatHistory: !!selectors.history, blurAvatar: present('avatar'),
       cinemaMode: !!editor || present('content'), glassUserMessages: !!editor || present('content'),
       queueWhileGenerating: queue,
       defaultModel: !!A.dom.findModelSwitcher() && !!editor,
@@ -82,8 +133,34 @@
   }
 
   function untag() {
-    for (const role of roles) document.querySelectorAll(`[data-aurora-${role}]`).forEach(node => node.removeAttribute(`data-aurora-${role}`));
-    document.querySelectorAll('[data-aurora-width]').forEach(node => node.removeAttribute('data-aurora-width'));
+    const entries = [];
+    for (const role of roles) {
+      const attr = `data-aurora-${role}`;
+      const set = taggedByRole.get(role);
+      for (const node of set) {
+        if (node.isConnected) {
+          entries.push([role, node]);
+          node.removeAttribute(attr);
+        }
+      }
+      set.clear();
+    }
+    const widths = [];
+    for (const node of widthTagged) {
+      if (node.isConnected) {
+        widths.push(node);
+        node.removeAttribute('data-aurora-width');
+      }
+    }
+    const s = A.getSettings();
+    roleSnapshot = {
+      url: location.href,
+      body: document.body,
+      key: `${!!s.blurChatHistory}|${!!s.blurAvatar}|${!!s.cinemaMode}|${!!s.focusMode}`,
+      entries,
+      widths,
+    };
+    widthTagged.clear();
     widthOwners = new WeakSet();
   }
 

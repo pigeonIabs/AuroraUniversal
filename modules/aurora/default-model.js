@@ -183,7 +183,7 @@
   }
 
   function maybeApply(force = false) {
-    if (!isEnabled() || document.hidden || !A.site.isNewConversation(location.pathname)) return;
+    if (!isEnabled() || document.hidden || A.site.isPricingRoute() || !A.site.isNewConversation(location.pathname)) return;
 
     const s = getSettings();
     const slug = String(s.defaultModel || '').trim();
@@ -204,7 +204,7 @@
     controller = ownController;
     A.centralObserver.setAttributeScope('model-picker', document.body, ['class', 'style'], node =>
       !!node.closest('[role="menu"], [role="listbox"], [data-codex-intelligence-trigger], [data-testid="model-switcher-dropdown-button"]'));
-    activeGuard = () => ownRevision === revision && ownPath === location.pathname && isEnabled() && !document.hidden &&
+    activeGuard = () => ownRevision === revision && ownPath === location.pathname && isEnabled() && !document.hidden && !A.site.isPricingRoute() &&
       getSettings().defaultModel === slug && !A.dom.getComposerText(A.dom.findActiveComposer()).trim();
     const attempt = async () => {
       if (!await waitFor(() => A.dom.findModelSwitcher(), 2500)) return false;

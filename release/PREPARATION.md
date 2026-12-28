@@ -1,6 +1,6 @@
 # Release distribution
 
-Aurora Universal 1.0.0 is the first Universal release. GitHub release files include an unsigned development XPI, the complete source archive, the press kit, and SHA-256 checksums.
+GitHub release files include an unsigned development XPI, the complete source archive, a press kit, and SHA-256 checksums.
 
 ## Firefox Add-ons
 
@@ -12,7 +12,7 @@ The development XPI is unsigned. Standard Firefox requires a Mozilla-signed pack
 
 The inherited MIT source notice and bundled font licenses are retained. The default OpenAI wallpaper loads from its original provider and is not redistributed in the package. See [third-party notices](../THIRD_PARTY_NOTICES.md).
 
-Promotional captures show actual signed-out Qwen and Grok pages with Aurora's animated gradient. Media sources and provenance are in [the release studio](studio/README.md).
+The [media notes](MEDIA.md) describe the signed-out Firefox captures and the Flat glass setting used for the press kit.
 
 ## Packaging
 

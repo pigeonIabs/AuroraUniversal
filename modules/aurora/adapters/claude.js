@@ -3,11 +3,72 @@
   'use strict';
   const A = window.AuroraExt;
   const confirmation = '[data-cds="ConfirmationDialog"]';
-  const headerPromotion = 'div.bg-neutral-30.pointer-events-auto:has(> span > a:is([href^="/upgrade?from=header_pill"], [href^="/upgrade/pro?from=header_pill"]))';
+  const isUpgradePage = () => /^\/upgrade(?:\/|$)/.test(location.pathname);
+  const upgradeLink = 'a:is([href="/upgrade"], [href^="/upgrade?"], [href^="/upgrade/"], [href^="https://claude.ai/upgrade"])';
+  // The plan label and its upgrade action share one painted parent. Match the
+  // parent even when the action is nested or Aurora already hides the link.
+  const headerPromotion = [
+    ':is(div, span).pointer-events-auto:has(> a[href*="from=header_pill"], > span > a[href*="from=header_pill"])',
+    `:is(div, span).bg-neutral-30:has(${upgradeLink}, [data-testid="upgrade-button"])`,
+  ].join(', ');
+  const planMarker = '[data-aurora-plan-promotion]';
+  const masthead = 'header, .dframe-header, [data-testid="chat-header"]';
+  const planLabel = /^free\s+plan(?:$|[\s·•|]|upgrade\b)/i;
+  const planText = node => node.textContent.trim();
+  const hasPlanLabel = node => {
+    const text = planText(node);
+    return text.length <= 96 && planLabel.test(text);
+  };
+
+  function findPlanBadge(label) {
+    const existing = label.closest(planMarker);
+    if (existing) return existing;
+    const header = label.closest(masthead);
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const labelBounds = range.getBoundingClientRect();
+    const zoom = label.currentCSSZoom || 1;
+    if (!labelBounds.width || !labelBounds.height || labelBounds.bottom <= 0 || (!header && labelBounds.top / zoom > 128)) return null;
+
+    let badge;
+    for (let node = label; node && node !== header && node !== document.body; node = node.parentElement) {
+      if (!hasPlanLabel(node) || node.matches('main, [role="main"], #root, #__next')) break;
+      const { width, height } = node.getBoundingClientRect();
+      if (width / zoom > 480 || height / zoom > 72) break;
+      // Prefer the outer painted capsule when its label and action have
+      // separate fills. Never use a transparent positioning wrapper.
+      if (width && height && A.material.owner(node) === node) badge = node;
+    }
+    return badge;
+  }
+
+  function tagPlanPromotions(root, boundary) {
+    const excluded = `${boundary}, aside, nav, [role="menu"], [role="dialog"], form, .standard-markdown, .progressive-markdown`;
+    if (root.closest?.(excluded)) return;
+    const existing = A.utils.matchingElements(root, planMarker);
+    const ancestor = root.closest?.(planMarker);
+    if (ancestor && ancestor !== root) existing.push(ancestor);
+    for (const badge of existing) {
+      if (!hasPlanLabel(badge) || badge.closest(excluded)) badge.removeAttribute('data-aurora-plan-promotion');
+    }
+    for (const label of A.utils.textParentsOutside(root, excluded)) {
+      if (!hasPlanLabel(label) || label.closest('h1, h2, h3, [role="heading"]')) continue;
+      const badge = findPlanBadge(label);
+      if (badge) A.utils.toggleAttribute(badge, 'data-aurora-plan-promotion', true);
+    }
+  }
+
   Object.assign(A.site, {
     appRoot: '#root, #__next',
     isSupportedRoute: () => true,
+    isUpgradePage,
+    protectsBillingControl: isUpgradePage,
     isNewConversation: path => path === '/' || path === '/new' || /^\/project\/[^/]+\/?$/.test(path),
+    tagPlanPromotions,
+    changedPlanPromotion: node => node.closest(planMarker) || (hasPlanLabel(node) ? node : null),
+    // Claude's modal dialogs can omit aria-modal. Floating menu popovers
+    // have their own positioners and should keep the underlying shadows.
+    shadowModal: '[role="dialog"]:is([aria-labelledby], [aria-label], [data-cds="SettingsDialog"]):not([data-radix-popper-content-wrapper] *, [data-positioner] *)',
     // The message test ID belongs to its text. Its enclosing native fill owns
     // the bubble's padding and corners, including on incrementally added text.
     surfaceTargets: {
@@ -19,7 +80,6 @@
       composer: '[data-cds="ChatComposer"] > .rounded-composer',
       message: '[class~="bg-[var(--cds-bg-user-message)]"], .bg-bg-user-message, .bg-user-message, [data-cds="UserMessage"]',
       panel: confirmation,
-      promotion: headerPromotion,
     },
     workflow: {
       editor: '[data-testid="chat-input"][contenteditable="true"], [data-testid="chat-input"] [contenteditable="true"], .ProseMirror[contenteditable="true"]',
@@ -42,9 +102,13 @@
       message: '[data-testid="user-message"], [data-message-author-role="user"]',
       history: ':is(nav[aria-label], aside, [data-testid="sidebar"], [data-testid="desktop-sidebar"]) :is(a[href*="/chat/"], a[href^="/project/"], a[href^="/projects/"], [data-testid="chat-item"], [data-testid="conversation-item"], [data-testid="chat-title"], [data-testid="conversation-title"])',
       avatar: '[data-testid="user-menu-button"] [data-cds="Avatar"], [data-testid="user-menu-button"] img, [data-testid="user-menu"] img, button[aria-label*="account" i] img',
-      // CDS paints header ground and transcript backing separately from their
-      // semantic wrappers. They are layout paint, never additional glass panes.
-      plane: 'main, #root, #__next, .min-h-screen.bg-surface-1, nav.fixed.bg-surface-1, .dframe-header [data-cds-part="toolbar-ground"], .df-header-peek-cover, [data-testid="transcript-bottom-fade"], [data-testid="transcript-bottom-fade"] > div, [data-cds="ChatComposer"], [data-composer-card-holder]',
+      // These native layout layers sit behind the header and composer controls.
+      plane: [
+        'main, #root, #__next, .min-h-screen.bg-surface-1, nav.fixed.bg-surface-1',
+        '.dframe-header [data-cds-part="toolbar-ground"], .df-header-peek-cover',
+        '[data-testid="transcript-bottom-fade"], [data-testid="transcript-bottom-fade"] *',
+        '[data-chat-input-container], [data-cds="ChatComposerDock"], [data-cds="ChatComposer"], [data-composer-card-holder]',
+      ].join(', '),
       toolbar: 'header, .dframe-header, [data-testid="chat-header"], main .sticky.top-0',
       content: '[data-testid="conversation"], [data-testid="chat-messages"], main .mx-auto[class*="max-w-"]',
       code: 'pre, [data-testid="code-block"], .code-block',

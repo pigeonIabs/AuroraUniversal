@@ -42,12 +42,22 @@ const settingsReady = new Promise(resolve => {
 // Serialize partial edits so rapid changes and different settings pages cannot
 // overwrite another website's overrides or an inherited setting change.
 let settingsWrites = Promise.resolve();
+const GLOBAL_KEYS = new Set(['extensionEnabled', 'disabledSites', 'siteDefaultModels', 'hasSeenWelcomeScreen']);
 async function saveSiteSettings(request) {
   await settingsReady;
   const site = request.site;
   if (!preferences.siteIds.includes(site)) throw new Error('Choose a supported website');
   const patch = Object.fromEntries(Object.entries(request.patch || {})
     .filter(([key, next]) => Object.hasOwn(DEFAULTS, key) && next !== undefined));
+  const keys = Object.keys(patch);
+  // Global-only toggles (such as enabling/disabling Aurora) need no full storage
+  // read or 8-site override planning pass.
+  if (keys.length && keys.every(key => GLOBAL_KEYS.has(key))) {
+    const updates = Object.fromEntries(keys.map(key => [key, preferences.value(key, patch[key])]));
+    await chrome.storage.sync.set(updates);
+    Object.assign(settingsCache, updates);
+    return { ok: true, settings: settingsCache };
+  }
   const stored = await chrome.storage.sync.get(null);
   const updates = preferences.planSettings(stored, site, patch, request.scope);
   await chrome.storage.sync.set(updates);

@@ -20,7 +20,9 @@
 
   function disableAllFeatures() {
     A.textFrost?.stop?.();
+    A.site?.composerOverlap?.stop();
     A.glassShadows?.stop?.();
+    A.liquidGlass?.stop?.();
     const root = document.documentElement;
 
     root.classList.remove(
@@ -45,48 +47,47 @@
     );
 
     root.removeAttribute('data-aurora-site');
+    root.removeAttribute('data-aurora-qwen-coder');
     root.removeAttribute('data-aurora-hub-settings');
     root.removeAttribute('data-aurora-gemini-bloom');
     A.embeddedGems?.sync?.();
     A.chatGPTDataWidgets?.sync();
     root.removeAttribute('data-custom-font');
+    root.removeAttribute('data-aurora-custom-font');
     root.removeAttribute('data-voice-color');
-    root.style.removeProperty('--cgpt-bg-blur-radius');
-    root.style.removeProperty('--cgpt-object-fit');
-    root.style.removeProperty('--bg-opacity');
-    root.style.removeProperty('--aurora-glass-fill-opacity');
-    root.style.removeProperty('--aurora-glass-blur');
-    root.style.removeProperty('--aurora-glass-backdrop');
     root.removeAttribute('data-glass-intensity');
+    root.removeAttribute('data-aurora-glass-material');
+    root.removeAttribute('data-aurora-lg-mode');
     root.removeAttribute('data-aurora-zero-blur');
     root.removeAttribute('data-aurora-codex');
+    root.removeAttribute('data-aurora-claude-upgrade');
     root.removeAttribute('data-aurora-space');
+    root.removeAttribute('data-aurora-health');
     root.removeAttribute('data-aurora-chatgpt-settings');
+    root.removeAttribute('data-aurora-chatgpt-pricing-page');
     root.removeAttribute('data-aurora-temporary-chat');
-    ['--aurora-glass-saturate', '--sidebar-glass-blur', '--clear-blur', '--composer-blur', '--glass-blur'].forEach(name => root.style.removeProperty(name));
     A.defaultModel?.cancel?.();
     A.queue?.shutdown?.();
-    A.glass?.untag?.();
-    A.upgrade?.untag?.();
-    A.aiWarnings?.untag?.();
-    A.ads?.untag?.();
-    A.interface?.untag?.();
-    A.background?.restoreApp?.();
+    // Passive data-aurora-* tags are 100% gated by html.cgpt-ambient-on in CSS.
+    // Preserving them across disable/re-enable on the same page avoids stripping
+    // and re-applying hundreds of DOM attributes and makes toggling instant.
+    const s = A.getSettings?.() || {};
+    A.tagsPreserved = {
+      url: location.href,
+      body: document.body,
+      key: `${!!s.hideAIWarnings}|${!!s.blockAds}|${!!s.hideUpgradeButtons}|${!!s.hideRateLimitMessages}|${!!s.blurChatHistory}|${!!s.blurAvatar}|${!!s.cinemaMode}|${!!s.focusMode}`,
+    };
+    A.glass?.pause?.();
 
     // Optional engines / UI.
     A.fonts?.cleanup?.();
     A.audio?.detach?.();
 
-    const bgNode = document.getElementById(ID);
-    bgNode?.remove();
-
     try {
-      if (A.background?.reset) A.background.reset();
-      else if (A.background?.manager) {
-        A.background.manager.abort?.();
-        A.background.manager.currentUrl = null;
-        A.background.manager.activeLayerId = 'a';
-        A.background.manager.state = 'idle';
+      if (A.background?.detach) A.background.detach();
+      else {
+        document.getElementById(ID)?.remove();
+        if (A.background?.reset) A.background.reset();
       }
     } catch (e) {
       // ignore
@@ -98,8 +99,6 @@
     document.getElementById('aurora-success-overlay')?.remove();
     document.getElementById('aurora-style-bar')?.remove();
     document.getElementById('aurora-support-screen')?.remove();
-
-    document.querySelectorAll(`.${HIDE_UPGRADE_CLASS}`).forEach((el) => el.classList.remove(HIDE_UPGRADE_CLASS));
 
     // Data masking engine.
     A.masking?.stop?.();

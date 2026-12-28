@@ -3,20 +3,22 @@
  * Only the outer surface owns a glass filter. Nested content stays transparent.
  * Host components own their geometry, including corners and border widths.
  */
-html:root.cgpt-ambient-on {
+:root {
   --aurora-ui-radius: 14px;
   --aurora-ui-switch-radius: 6px;
   --aurora-glass-saturate: 100%;
   --aurora-storage-danger-fill: color-mix(in srgb, var(--aurora-glass-fill) 75%, rgb(190 35 35 / 0.36));
+  --darkreader-border--aurora-glass-border: var(--aurora-glass-border) !important;
+  --darkreader-bg--aurora-glass-fill: var(--aurora-glass-fill) !important;
+  --darkreader-bg--aurora-glass-shadow: var(--aurora-glass-shadow) !important;
+}
+html:root.cgpt-ambient-on {
   --color-text: var(--theme-text-primary);
   --color-text-secondary: var(--theme-text-secondary);
   --color-text-tertiary: var(--theme-text-secondary);
   --darkreader-text--color-text: var(--theme-text-primary) !important;
   --darkreader-text--color-text-secondary: var(--theme-text-secondary) !important;
   --darkreader-text--color-text-tertiary: var(--theme-text-secondary) !important;
-  --darkreader-border--aurora-glass-border: var(--aurora-glass-border) !important;
-  --darkreader-bg--aurora-glass-fill: var(--aurora-glass-fill) !important;
-  --darkreader-bg--aurora-glass-shadow: var(--aurora-glass-shadow) !important;
   /* Native hover classes own visible fills. Menu roles also cover clear hit areas. */
   --color-background-primary-ghost-hover: color-mix(in srgb, currentColor 9%, transparent);
 }
@@ -32,8 +34,6 @@ html:root.cgpt-ambient-on :is(
   #root, #web-mobile-root, [data-app-shell-main-surface],
   main > [class~="bg-surface"]:not([class*="rounded"]),
   [class~="bg-surface"].sticky:not([class*="rounded"]),
-  [class*="MainContentClip-"], [class*="MainContentViewport-"],
-  [class*="MainContentFrame-"], [class*="ComposerModeSurface-"],
   [data-app-shell-main-content-layout], [data-request-input-activity-root],
   [data-app-action-timeline-scroll], [data-thread-scroll-footer],
   [data-pip-obstacle="thread-footer"],
@@ -41,11 +41,17 @@ html:root.cgpt-ambient-on :is(
   [data-composer-input-layout], [data-rich-text-layout],
   [class~="bg-background-composer-action-bar"],
   [data-composer-markdown], #mobile-composer-prompt,
-  #app-shell-sidebar, #app-shell-sidebar nav, [data-app-navigation-rail],
+  #app-shell-sidebar, #app-shell-sidebar nav,
   .app-shell-left-panel [class~="bg-surface"],
   .app-shell-left-panel [class~="bg-surface-secondary"],
   [data-testid="desktop-app-shell"], [data-testid="mobile-app-shell-scroll-container"]
-):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+):not([role="switch"],[role="checkbox"],[role="radio"],[role="tab"],[role="option"],[aria-checked],[aria-pressed],[aria-selected],[data-aurora-native-control]),
+html:root.cgpt-ambient-on div:is(
+  [class*="MainContentClip-"], [class*="MainContentViewport-"],
+  [class*="MainContentFrame-"], [class*="ComposerModeSurface-"]
+),
+html:root.cgpt-ambient-on [data-aurora-canvas="true"],
+html:root.cgpt-ambient-on iframe[src*="web-sandbox.oaiusercontent.com"] {
   background: transparent !important;
   box-shadow: none !important;
 }
@@ -57,8 +63,15 @@ html:root.cgpt-ambient-on :is(
     background-color: transparent !important;
   }
 
-  html:root.cgpt-ambient-on [data-app-shell-main-content-layout] [aria-hidden="true"][class*="--app-shell-content-fade,"] {
-    background-image: none !important;
+  /* ChatGPT paints the thread gradient on a standalone fade. Its height
+   * also sets scroll padding, so override only the image on the fade itself. */
+  html:root.cgpt-ambient-on :is(
+    [data-app-shell-fade],
+    [aria-hidden="true"][class*="MainContentTopFade-"],
+    [aria-hidden="true"][class*="bg-[image:var(--app-shell-content-fade"]
+  ) {
+    --app-shell-content-fade: none !important;
+    background: transparent !important;
   }
 }
 
@@ -77,8 +90,9 @@ html:root.cgpt-ambient-on [data-request-input-activity-root] [aria-hidden="true"
 html:root.cgpt-ambient-on :is(
   [data-aurora-glass="true"]:not([data-composer-surface-variant]), [data-aurora-code-block="true"],
   [role="status"].group.isolate:is([class~="bg-surface/80"], .bg-warning-surface, .shadow-sidebar-footer),
-  #cgpt-qs-panel, .aurora-queue-panel
-):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+  .aurora-queue-panel
+),
+html:root.cgpt-ambient-on #cgpt-qs-panel:not([data-state="closed"]) {
   background: var(--aurora-glass-fill) !important;
   background-image: none !important;
   border-color: var(--aurora-surface-edge, var(--aurora-glass-border)) !important;
@@ -101,16 +115,119 @@ html:root.cgpt-ambient-on :is(
   --aurora-glass-fill: var(--aurora-storage-danger-fill);
 }
 
-/* Library and Plugins paint their sticky headers on native pseudo-elements. */
-html:root.cgpt-ambient-on [data-aurora-library-header="true"]::before,
-html:root.cgpt-ambient-on [data-sticky="true"]:has(#plugins-store-page-search)::before {
-  background: var(--aurora-glass-fill) !important;
-  background-image: none !important;
-  border-color: var(--aurora-glass-border) !important;
-  box-shadow: var(--aurora-cast-glass) !important;
-  backdrop-filter: var(--aurora-glass-backdrop, none) !important;
-  -webkit-backdrop-filter: var(--aurora-glass-backdrop, none) !important;
-  --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
+/* Sidebar destinations share a Page header. Its search field is optional and
+ * can mount after the first paint. Match the native shell from document_start.
+ * In Gecko sample the live viewport wallpaper alone, so even at zero blur
+ * neither the rows nor their moving shadows show through the sticky surface. */
+@layer aurora-scroll-edges {
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] :is(
+    :is([data-app-shell-inline-page-header], [data-space-home-header]) [data-sticky],
+    [data-sticky]:is([data-expand-search], [data-scroll-collapse], [class*="--spacing-token-button-composer"]),
+    [data-sticky]:has(> .mx-auto.w-full, h1, #plugins-store-page-search, input[id^="library-search-"], #appgen-site-search)
+  ):not([data-sticky="false"]) {
+    --aurora-preserve-frost: 1;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    --aurora-backdrop-source: initial !important;
+
+    &::before {
+      content: "" !important;
+      position: absolute !important;
+      inset: 0 !important;
+      z-index: -1 !important;
+      pointer-events: none !important;
+      background: var(--aurora-page-header) !important;
+      backdrop-filter: var(--aurora-page-header-filter) !important;
+      box-shadow: var(--aurora-cast-glass) !important;
+    }
+  }
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"] :is(
+    main, [data-app-shell-focus-area="main"], [data-app-shell-main-surface]
+  ) .sticky:has(h1):not([data-sticky], [data-message-id] *, [role="dialog"] *) {
+    background: var(--aurora-page-header) !important;
+    backdrop-filter: var(--aurora-page-header-filter) !important;
+    --aurora-backdrop-source: initial !important;
+    box-shadow: var(--aurora-cast-glass) !important;
+  }
+}
+
+/* Dots mounts an independent messaging canvas for loading, full chats and
+ * reply threads. The composer spacer is a real border, including on mobile. */
+@layer aurora-scroll-edges {
+  html:root.cgpt-ambient-on .messaging-root {
+    --app-shell-content-fade: none !important;
+    --color-text-primary: var(--theme-text-primary);
+    --color-text-secondary: var(--theme-text-secondary);
+    &, & :is(.workspace, .thread-pane, .conversation-viewport, .messages-scroll,
+      .conversation-footer, .composer-wrap, .composer-disclaimer, .reply-chain-header,
+      .composer-wrap .pointer-events-none.absolute.inset-x-0.bottom-0) {
+      background: transparent !important;
+      box-shadow: none !important;
+      --aurora-backdrop-source: initial !important;
+      backdrop-filter: none !important;
+    }
+    & .composer-wrap:not([data-has-composer-surface]) {
+      border-bottom-color: transparent !important;
+    }
+    & .composer-wrap [data-composer-surface-variant]:not([data-composer-surface-variant="inline"]) {
+      --composer-layout-surface-fill: var(--aurora-glass-fill) !important;
+    }
+    & .composer-wrap :is(textarea, [contenteditable="true"]) {
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+    & .reply-chain-backdrop {
+      background: var(--aurora-frost-fill) !important;
+      backdrop-filter: var(--aurora-frost-backdrop) !important;
+    }
+  }
+}
+
+@layer aurora-transcript-material {
+  /* Multipart messages have a clear wrapper around separately painted parts.
+   * Keep assistant prose, avatars, media and selected reactions native. */
+  html:root.cgpt-ambient-on .messaging-root :is(
+    .incoming-message-surface, .message-row:not(.self, .assistant) .message-bubble,
+    .attachment-card, .attachment-image-share-card, .attachment-shared-conversation-card,
+    .attachment-detail, .message-code-block, .composer-upload, .toast,
+    .dot-answer-part > .message-inline-actions, .dot-carousel-reactions,
+    .message-reaction:not([aria-pressed="true"]), .working-indicator,
+    .typing-bubble:not([data-inline]), .conversation-footer .typing-indicator:not(:empty),
+    [data-dot-file-chip], [data-dot-file-card], [data-dot-link-card], [data-dot-request-card]
+  ):not(.assistant-bubble, :has([data-orbit-message-parts])),
+  html:root.cgpt-ambient-on.cgpt-glass-user-messages .messaging-root
+    .message-row.self:not(.assistant) .message-bubble:not(:has([data-orbit-message-parts])) {
+    background: var(--aurora-glass-fill) !important;
+    color: var(--theme-text-primary) !important;
+    border-color: var(--aurora-glass-border) !important;
+    box-shadow: inset 0 0 0 1px var(--aurora-glass-border) !important;
+    --aurora-backdrop-source: initial !important;
+    backdrop-filter: none !important;
+  }
+}
+
+/* Health detail opens in the app's separate detail pane on wide screens.
+ * The sandbox owns its charts. Tint just the host behind it. */
+@layer aurora-scroll-edges {
+  html:root.cgpt-ambient-on[data-aurora-health] [class~="@container/app-shell-detail-panel"]:has(iframe) {
+    --aurora-preserve-frost: 1;
+    background: color-mix(in srgb, var(--theme-bg-color) 52%, var(--aurora-glass-fill)) !important;
+    border-color: var(--aurora-glass-border) !important;
+    backdrop-filter: var(--aurora-glass-backdrop, none) !important;
+  }
+}
+
+@layer aurora-glass-material {
+  /* The Sites results component paints this same panel in list and grid views. */
+  html:root.cgpt-ambient-on[data-aurora-space]
+    div:has(> [data-aurora-library-header="true"])
+    div.mx-auto.flex.min-h-full.w-full.flex-1.flex-col.bg-surface {
+    background-color: var(--aurora-glass-fill) !important;
+    --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
+    backdrop-filter: var(--aurora-glass-backdrop, none) !important;
+    -webkit-backdrop-filter: var(--aurora-glass-backdrop, none) !important;
+  }
 }
 
 /* The native sidebar usage component explicitly owns a rounded filled surface.
@@ -121,10 +238,23 @@ html:root.cgpt-ambient-on [role="status"].group.isolate:is(
 ) {
   --aurora-surface-edge: var(--aurora-glass-border);
 }
+html:root.cgpt-ambient-on .app-shell-left-panel [role="status"].group.isolate {
+  box-shadow: inset 0 0 0 1px var(--aurora-glass-border) !important;
+}
+
+/* The Work usage recovery banner paints its own aside around the native CTA. */
+html:root.cgpt-ambient-on aside[role="status"][class^="banner-"]:has([class^="description-"]) {
+  background: var(--aurora-glass-fill) !important;
+  border-color: var(--aurora-glass-border) !important;
+  box-shadow: inset 0 0 0 1px var(--aurora-glass-border), var(--aurora-cast-glass) !important;
+  backdrop-filter: var(--aurora-glass-backdrop, none) !important;
+  -webkit-backdrop-filter: var(--aurora-glass-backdrop, none) !important;
+  --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
+}
 
 /* Work context rows reveal their section's glass backdrop. Native row fills,
  * corners, separators and hit areas remain owned by ChatGPT. */
-html:root.cgpt-ambient-on [data-aurora-work-context="panel"] [data-aurora-work-context="row"]:not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+html:root.cgpt-ambient-on [data-aurora-work-context="panel"] [data-aurora-work-context="row"] {
   background: color-mix(in srgb, var(--aurora-glass-fill) 55%, transparent) !important;
   background-image: none !important;
   border-color: var(--aurora-surface-edge, var(--aurora-glass-border)) !important;
@@ -132,7 +262,7 @@ html:root.cgpt-ambient-on [data-aurora-work-context="panel"] [data-aurora-work-c
   backdrop-filter: none !important; --aurora-backdrop-source: initial !important;
   -webkit-backdrop-filter: none !important; --aurora-backdrop-source: initial !important;
 }
-html:root.cgpt-ambient-on [data-aurora-work-context="panel"] :is(button, [role="button"]):hover:not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+html:root.cgpt-ambient-on [data-aurora-work-context="panel"] :is(button, [role="button"]):hover:not([role="switch"],[role="checkbox"],[role="radio"],[role="tab"],[role="option"],[aria-checked],[aria-pressed],[aria-selected],[data-aurora-native-control]) {
   background: var(--menu-item-hover) !important;
 }
 
@@ -143,76 +273,63 @@ html:root.cgpt-ambient-on [class*="showcaseEmptyState-"] {
   --darkreader-bg--profile-illustration-surface: var(--aurora-glass-fill) !important;
 }
 
-html:root.cgpt-ambient-on .app-shell-left-panel:not(:where(
-  [data-app-shell-feature-navigation="true"] *, [data-slate-sidebar-peeking="true"]
-)) {
-  background: var(--aurora-glass-fill) !important;
-  border-color: var(--aurora-glass-border) !important;
-  box-shadow: inset -1px 0 0 var(--aurora-glass-border) !important;
-  backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important; --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
-}
-
 /* Virtualized turns scroll over an already-rendered wallpaper. Their glass
  * uses ordinary translucent paint without a per-surface backdrop readback. */
 @layer aurora-transcript-material {
   html:root.cgpt-ambient-on :is(
     [data-user-message-bubble], .user-message-bubble-color, [data-aurora-surface="message"],
-    :where(
-      [data-virtualized-turn-content], [data-turn-id-container], [data-turn-id],
-      [data-testid^="conversation-turn-"], [data-chatgpt-search-unit-key], [data-message-author-role],
-      .thread-scroll-container [class*="transcriptContent-"]
-    ) :is(
+    [data-message-author-role] :is(
       [data-aurora-glass], [data-aurora-discovered-surface], [data-aurora-data-surface],
       [data-aurora-surface], [data-aurora-code-block], [data-aurora-editor],
-      [data-testid="chatgpt-writing-block"], [data-markdown-copy="code-block"],
-      [data-markdown-copy="inline-code"], .markdown code, .prose code,
-      [data-markdown-copy="inline-code"], .markdown code, .prose code,
-      [class*="bg-token-main-surface-secondary"], [class*="backdrop-blur"]
-    ):not(:where(
-      [data-thread-scroll-footer], [data-composer-surface-variant], [data-radix-popper-content-wrapper],
-      [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"], :popover-open,
-      :is(
-        [data-thread-scroll-footer], [data-composer-surface-variant], [data-radix-popper-content-wrapper],
-        [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"], :popover-open
-      ) *
-    ))
+      [data-testid="chatgpt-writing-block"], [data-markdown-copy="code-block"]
+    )
   ) {
-    &, &::before, &::after {
-      --aurora-backdrop-source: initial !important;
-      --aurora-text-backdrop: none !important;
-      backdrop-filter: none !important;
-      -webkit-backdrop-filter: none !important;
-    }
+    --aurora-backdrop-source: initial !important;
+    --aurora-text-backdrop: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
 
+  /* In-transcript assistant blocks (DIL cards/boxes/badges and code blocks) use
+   * crisp inset edges without casting dozens of detached 30px outer shadows
+   * while scrolling. User message bubbles keep --aurora-cast-message below. */
+  html:root.cgpt-ambient-on [data-message-author-role="assistant"] :is(
+    [data-d-component][data-aurora-glass="true"],
+    [data-aurora-code-block="true"],
+    [data-markdown-copy="code-block"][data-aurora-glass="true"]
+  ) {
+    box-shadow: inset 0 0 0 1px var(--aurora-surface-edge, var(--aurora-glass-border)) !important;
+  }
+
+  /* Keep the inset edge here and the outer blur in glass-shadows.js. A local
+   * box-shadow gets cut off by ChatGPT's turn wrappers. Preserve the marker
+   * below for normal, temporary and legacy bubbles when changing materials. */
   html:root.cgpt-ambient-on.cgpt-glass-user-messages [data-user-message-bubble] {
     background: var(--aurora-glass-fill) !important;
     border-color: var(--user-bubble-border) !important;
-    box-shadow: inset 0 0 0 1px var(--user-bubble-border), var(--aurora-cast-glass) !important;
+    box-shadow: inset 0 0 0 1px var(--user-bubble-border), var(--aurora-cast-message) !important;
   }
 
   /* Temporary chats already draw their own dashed message outline. */
   html:root.cgpt-ambient-on.cgpt-glass-user-messages[data-aurora-temporary-chat] [data-user-message-bubble] {
-    box-shadow: var(--aurora-cast-glass) !important;
+    box-shadow: var(--aurora-cast-message) !important;
   }
 
   html:root.cgpt-ambient-on.cgpt-glass-user-messages:not(.cgpt-legacy-composer)
     [data-message-author-role="user"] .user-message-bubble-color:not(:where(
-      [data-user-message-bubble], [data-user-message-bubble] *, :has([data-user-message-bubble])
+      [data-user-message-bubble], [data-user-message-bubble] *, [data-aurora-bubble-host]
     )) {
     background: var(--aurora-glass-fill) !important;
     border-color: var(--aurora-glass-border) !important;
     box-shadow: inset 0 0 0 1px var(--aurora-glass-border),
-      inset 0 0 2px 0 var(--aurora-glass-glow), var(--aurora-cast-glass) !important;
+      inset 0 0 2px 0 var(--aurora-glass-glow), var(--aurora-cast-message) !important;
   }
 }
 
-/* Navigation destinations share the paint utilities for the floating and
- * docked sidebar. The rail itself is a transparent part of the wallpaper. */
+/* Navigation destinations share the native paint layers of the docked and floating sidebars. */
 @layer aurora-glass-material {
   html:root.cgpt-ambient-on :is(
     [data-app-shell-feature-navigation="true"] .app-shell-left-panel,
-    [data-app-shell-feature-navigation="true"] nav[data-app-navigation-rail],
     .app-shell-left-panel[data-slate-sidebar-peeking="true"]
   ) {
     background: transparent !important;
@@ -221,11 +338,6 @@ html:root.cgpt-ambient-on .app-shell-left-panel:not(:where(
     --aurora-backdrop-source: initial !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
-  }
-
-  html:root.cgpt-ambient-on [data-app-shell-feature-navigation="true"]
-    nav[data-app-navigation-rail] > [aria-hidden="true"].border-e-hairline {
-    border-color: transparent !important;
   }
 
   html:root.cgpt-ambient-on :is(
@@ -243,24 +355,68 @@ html:root.cgpt-ambient-on .app-shell-left-panel:not(:where(
   html:root.cgpt-ambient-on :is(
     [class~="bg-(--app-shell-sidebar-popover-background)"],
     [class~="bg-(--app-shell-sidebar-docked-background)"],
-    [data-app-shell-feature-navigation="true"] #app-shell-sidebar > .absolute.inset-0.bg-surface,
+    [data-app-shell-feature-navigation="true"] #app-shell-sidebar > .absolute.inset-0:is(.bg-surface, [class~="browser:bg-surface"]),
+    #browser-sidebar-popover.bg-surface,
     .app-shell-left-panel[data-slate-sidebar-peeking="true"] [data-slate-sidebar-content],
     [data-aurora-space] [data-slate-sidebar-content][class~="browser:bg-surface"]
   ) {
-    background-color: var(--aurora-glass-fill) !important;
+    background: var(--aurora-glass-fill) !important;
     border-color: var(--aurora-glass-border) !important;
+    --darkreader-inline-bgcolor: var(--aurora-glass-fill) !important;
+    --darkreader-inline-bgimage: none !important;
     --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
     backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important;
     -webkit-backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important;
   }
 
+  /* The regular left panel owns the backdrop outside the isolated sidebar contents. */
+  html:root.cgpt-ambient-on .app-shell-left-panel:not(
+    [data-slate-sidebar-peeking="true"], [data-app-shell-feature-navigation="true"] *
+  ) {
+    background: var(--aurora-glass-fill) !important;
+    border-color: var(--aurora-glass-border) !important;
+    box-shadow: inset -1px 0 0 var(--aurora-glass-border) !important;
+    --darkreader-inline-bgcolor: var(--aurora-glass-fill) !important;
+    --darkreader-inline-bgimage: none !important;
+    --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
+    backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important;
+    -webkit-backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important;
+
+    & #app-shell-sidebar > .absolute.inset-0:is(.bg-surface, [class~="browser:bg-surface"]),
+    & [data-sidebar-navigation-root]:is([class~="bg-(--app-shell-sidebar-docked-background)"], .bg-surface, [class~="browser:bg-surface"]) {
+      background: transparent !important;
+      --darkreader-inline-bgcolor: transparent !important;
+      --darkreader-inline-bgimage: none !important;
+      --aurora-backdrop-source: initial !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+  }
+
+  /* Keep one painted layer when an inset backplate sits behind another sidebar surface. */
+  html:root.cgpt-ambient-on [data-app-shell-feature-navigation="true"]
+    #app-shell-sidebar > .absolute.inset-0:is(.bg-surface, [class~="browser:bg-surface"]):has(
+      [data-sidebar-navigation-root][class~="bg-(--app-shell-sidebar-docked-background)"]
+    ),
+  html:root.cgpt-ambient-on .app-shell-left-panel[data-slate-sidebar-peeking="true"]
+    #app-shell-sidebar > .absolute.inset-0:is(.bg-surface, [class~="browser:bg-surface"]):has([data-slate-sidebar-content]) {
+    background: transparent !important;
+    --darkreader-inline-bgcolor: transparent !important;
+    --darkreader-inline-bgimage: none !important;
+    --aurora-backdrop-source: initial !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
   /* The docked browser pane can be nested inside a second painted nav shell. */
   html:root.cgpt-ambient-on[data-aurora-space] :is(
     [data-sidebar-navigation-root][class~="bg-(--app-shell-sidebar-docked-background)"],
-    [data-app-shell-feature-navigation="true"] #app-shell-sidebar > .absolute.inset-0.bg-surface
+    [data-app-shell-feature-navigation="true"] #app-shell-sidebar > .absolute.inset-0:is(.bg-surface, [class~="browser:bg-surface"])
   ):has([data-slate-sidebar-content][class~="browser:bg-surface"]) {
     background: transparent !important;
     border-color: transparent !important;
+    --darkreader-inline-bgcolor: transparent !important;
+    --darkreader-inline-bgimage: none !important;
     --aurora-backdrop-source: initial !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -288,10 +444,34 @@ html:root.cgpt-ambient-on [data-composer-surface-variant] :is([data-composer-bod
   --aurora-shadow-probe: true;
 }
 
-/* Space quick chat paints either the frame or its separate animated backplate.
+/* Opened files use the same document surface from Recents and Spaces.
+ * Keep one glass shell and clear the paper behind text and Markdown only. */
+@layer aurora-glass-material {
+  html:root.cgpt-ambient-on[data-aurora-site="chatgpt"]
+    div.relative.flex.h-full.min-h-0.flex-col.bg-surface:has(
+      section.relative.flex.h-full.min-h-0.flex-col
+      :is(.overflow-auto, .overflow-y-auto).text-start:is(.bg-artifact-photo-paper, .bg-surface)
+        > :is(pre.whitespace-pre-wrap, .mx-auto.w-full.max-w-3xl, [class~="max-w-(--thread-content-max-width)"])
+    ) {
+    background: var(--aurora-glass-fill) !important;
+    --darkreader-inline-bgcolor: var(--aurora-glass-fill) !important;
+    --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
+    backdrop-filter: var(--aurora-backdrop-source) !important;
+
+    & section.relative.flex.h-full.min-h-0.flex-col.bg-surface,
+    & :is(.overflow-auto, .overflow-y-auto).text-start:is(.bg-artifact-photo-paper, .bg-surface),
+    & header.bg-surface {
+      background: transparent !important;
+      --darkreader-inline-bgcolor: transparent !important;
+    }
+  }
+}
+
+/* Floating chat paints either the frame or its separate animated backplate.
  * Leave the native backplate animation, ring width, and hit areas in place. */
-html:root.cgpt-ambient-on[data-aurora-space]
-  section[class*="floatingSurface-"]:has(> div > [data-floating-chat-surface]) {
+html:root.cgpt-ambient-on[data-aurora-floating-chat] section[class*="floatingSurface-"]:has(
+  > [data-floating-chat-surface], > div > [data-floating-chat-surface]
+) {
   &.bg-surface-elevated-secondary,
   & > div > .pointer-events-none.absolute.bg-surface-elevated-secondary[class*="floatingSurface-"] {
     background-color: var(--aurora-glass-fill) !important;
@@ -311,6 +491,35 @@ html:root.cgpt-ambient-on[data-aurora-space]
   }
 }
 
+/* A translated fixed dialog can leave a backdrop pass at its layout origin
+ * in Gecko. The dialog keeps its existing translucent fill and edge. */
+@layer aurora-glass-material {
+  html:root.cgpt-ambient-on .codex-dialog.fixed[role="dialog"][class~="-translate-x-1/2"][class~="-translate-y-1/2"] {
+    --aurora-backdrop-source: initial !important;
+    --aurora-text-backdrop: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+/* The task result card paints its outer resource wrapper independently of
+ * the clickable row. Use the transcript's tint and inset edge on that wrapper. */
+@layer aurora-glass-material {
+  html:root.cgpt-ambient-on span.rounded-2xl[class~="bg-surface-elevated-secondary/50"]:has(> [data-automation-card]) {
+    background-color: var(--aurora-glass-fill) !important;
+    border-color: var(--aurora-glass-border) !important;
+    box-shadow: inset 0 0 0 1px var(--aurora-glass-border) !important;
+
+    & > [data-automation-card] span[class~="bg-surface-secondary/92"] {
+      background-color: color-mix(in srgb, currentColor 10%, transparent) !important;
+    }
+
+    & > [data-automation-card] span.h-token-button-composer.rounded-lg.border {
+      border-color: var(--aurora-glass-border) !important;
+    }
+  }
+}
+
 /* Codex's Add, Plugins, Apps and conversation headings own a sticky fill.
  * Use the shared material while preserving native section sizing and scroll. */
 html:root.cgpt-ambient-on [data-composer-overlay-floating-ui] {
@@ -322,14 +531,13 @@ html:root.cgpt-ambient-on [data-composer-overlay-floating-ui] [class*="--suggest
   backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important; --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
   -webkit-backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important; --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
 }
-html:root.cgpt-ambient-on [data-markdown-copy="code-block"] :is(.cm-editor, .cm-content, [class*="bg-"], [data-markdown-copy="exclude"]):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+html:root.cgpt-ambient-on [data-markdown-copy="code-block"] :is(.cm-editor, .cm-content, [class*="bg-"], [data-markdown-copy="exclude"]):not([role="switch"],[role="checkbox"],[role="radio"],[role="tab"],[role="option"],[aria-checked],[aria-pressed],[aria-selected],[data-aurora-native-control]) {
   background: transparent !important;
 }
-html:root.cgpt-ambient-on [data-markdown-copy="code-block"] .cm-content:not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) { color: var(--theme-text-primary) !important; }
-/* Chat/Work glass belongs to the native track and moving selection layer.
- * Keep this material exception separate from protection for other controls.
- * The track uses tint only so the selected layer owns one backdrop. */
-html:root.cgpt-ambient-on [role="group"]:has(> .bg-background-mode-toggle-track) {
+html:root.cgpt-ambient-on [data-markdown-copy="code-block"] .cm-content:not([role="switch"],[role="checkbox"],[role="radio"],[role="tab"],[role="option"],[aria-checked],[aria-pressed],[aria-selected],[data-aurora-native-control]) { color: var(--theme-text-primary) !important; }
+/* The stationary track owns the backdrop. The native selection carries only
+ * its tint and inset edge, which move with it throughout the switch. */
+html:root.cgpt-ambient-on [data-aurora-mode-toggle="true"] {
   --color-background-mode-toggle-track: color-mix(in srgb, var(--aurora-glass-fill) 55%, transparent) !important;
   --color-background-mode-toggle-selected: var(--aurora-glass-fill) !important;
   --color-border-mode-toggle-selected: var(--aurora-glass-border) !important;
@@ -342,23 +550,24 @@ html:root.cgpt-ambient-on [role="group"]:has(> .bg-background-mode-toggle-track)
 html:root.cgpt-ambient-on [role="group"] > .bg-background-mode-toggle-track {
   background: var(--color-background-mode-toggle-track) !important;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--aurora-glass-border) 45%, transparent) !important;
+  backdrop-filter: var(--aurora-glass-backdrop, none) !important;
+  -webkit-backdrop-filter: var(--aurora-glass-backdrop, none) !important;
+  --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
 }
-html:root.cgpt-ambient-on [role="group"]:has(> .bg-background-mode-toggle-track) > :is(
-  [class*="indicator-"], .bg-background-mode-toggle-selected
+html:root.cgpt-ambient-on [data-aurora-mode-toggle="true"] > :is(
+  span[aria-hidden="true"][class*="indicator-"],
+  .bg-background-mode-toggle-selected:is([aria-pressed="true"], [aria-current="page"])
 ) {
   background-color: var(--aurora-glass-fill) !important;
   background-image: none !important;
   border-color: var(--aurora-glass-border) !important;
-  box-shadow: var(--shadow-mode-toggle-selected), var(--aurora-cast-glass) !important;
-  backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important;
-  -webkit-backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important;
-  --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
+  box-shadow: var(--shadow-mode-toggle-selected) !important;
 }
 html:root.cgpt-ambient-on :is([role="menu"], [role="dialog"], dialog[open]) :is(
   [role="listbox"], [role="group"], [role="tabpanel"],
   [class~="bg-surface"], [class~="bg-surface-secondary"], [class~="bg-surface-tertiary"],
   [class~="bg-surface-elevated"], [class~="bg-surface-elevated-secondary"]
-):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+):not([role="switch"],[role="checkbox"],[role="radio"],[role="tab"],[role="option"],[aria-checked],[aria-pressed],[aria-selected],[data-aurora-native-control]) {
   background: transparent !important;
   backdrop-filter: none !important; --aurora-backdrop-source: initial !important;
   box-shadow: none !important;
@@ -367,9 +576,7 @@ html:root.cgpt-ambient-on :is([role="menu"], [role="dialog"], dialog[open]) :is(
 /* The side-pane rail owns the native sidebar fill. Keep one glass backdrop
  * behind the screen's scroll content and its leading/trailing bars. The older
  * shell owns the same fill through its sidebar background class. */
-html:root.cgpt-ambient-on :is(
-  [data-side-pane-shell-rail], .bg-token-sidebar-surface-primary
-):has([data-testid="screen-threadFlyOut"]):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+html:root.cgpt-ambient-on [data-aurora-flyout-rail="true"] {
   background: var(--aurora-glass-fill) !important;
   border-color: var(--aurora-glass-border) !important;
   box-shadow: var(--aurora-cast-glass) !important;
@@ -382,7 +589,7 @@ html:root.cgpt-ambient-on [data-testid="screen-threadFlyOut"] {
 /* Standalone screens use their already-painted content slot as the owner. */
 html:root.cgpt-ambient-on [data-testid="screen-threadFlyOut"]:not(
   [data-side-pane-shell-rail] *, .bg-token-sidebar-surface-primary *
-) > [slot="content"]:not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+) > [slot="content"]:not([role="switch"],[role="checkbox"],[role="radio"],[role="tab"],[role="option"],[aria-checked],[aria-pressed],[aria-selected],[data-aurora-native-control]) {
   background: var(--aurora-glass-fill) !important;
   box-shadow: var(--aurora-cast-glass) !important;
   backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important; --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
@@ -392,7 +599,7 @@ html:root.cgpt-ambient-on [data-testid="screen-threadFlyOut"]:not(
  * product headers continue to use the backdrop of the sidebar beneath them. */
 html:root.cgpt-ambient-on [data-testid="screen-threadFlyOut"] [data-testid="bar-search-sources-header"]:is(
   .bg-token-main-surface-primary, [class~="bg-token-main-surface-primary!"]
-):not(.bg-transparent):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+):not(.bg-transparent):not([role="switch"],[role="checkbox"],[role="radio"],[role="tab"],[role="option"],[aria-checked],[aria-pressed],[aria-selected],[data-aurora-native-control]) {
   background: var(--aurora-glass-fill) !important;
   border-color: var(--aurora-glass-border) !important;
   backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important; --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
@@ -415,7 +622,7 @@ html:root.cgpt-ambient-on :is(
   [data-testid="bar-search-sources-header"] > div.bg-token-main-surface-primary,
   div.flex.w-full.flex-col:is(.bg-surface-primary, .bg-token-bg-primary),
   div.bg-inherit
-):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+):not([role="switch"],[role="checkbox"],[role="radio"],[role="tab"],[role="option"],[aria-checked],[aria-pressed],[aria-selected],[data-aurora-native-control]) {
   background: transparent !important;
   box-shadow: none !important;
   backdrop-filter: none !important; --aurora-backdrop-source: initial !important;
@@ -428,7 +635,7 @@ html:root.cgpt-ambient-on :is([data-testid="chatgpt-writing-block"], [data-auror
   --oai-wb-surface-primary: transparent !important;
   --oai-wb-surface-secondary: transparent !important;
 }
-html:root.cgpt-ambient-on :is([data-testid="chatgpt-writing-block"], [data-aurora-code-block="true"]) :is(pre, code, header, .writing-block-editor, [class*="bg-surface"], [class*="bg-token"], [class*="oai-wb-surface-primary"], [class*="oai-wb-surface-secondary"]):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+html:root.cgpt-ambient-on :is([data-testid="chatgpt-writing-block"], [data-aurora-code-block="true"]) :is(pre, code, header, .writing-block-editor, [class*="bg-surface"], [class*="bg-token"], [class*="oai-wb-surface-primary"], [class*="oai-wb-surface-secondary"]):not([role="switch"],[role="checkbox"],[role="radio"],[role="tab"],[role="option"],[aria-checked],[aria-pressed],[aria-selected],[data-aurora-native-control]) {
   background: transparent !important;
   backdrop-filter: none !important; --aurora-backdrop-source: initial !important;
   box-shadow: none !important;
@@ -451,22 +658,22 @@ html:root.cgpt-ambient-on :is(
   box-shadow: none !important;
 }
 /* Composer-primary controls also cover voice actions outside the form. */
-html:root.cgpt-ambient-on [data-app-shell-focus-area="main"]:has(.health-zero-state-heart-outer) button.bg-primary-solid[data-aurora-glass="true"]:not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *),
-html:root.cgpt-ambient-on button.bg-composer-primary[data-aurora-glass="true"]:not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *),
+html:root.cgpt-ambient-on[data-aurora-health] [data-app-shell-focus-area="main"]:has(.health-zero-state-heart-outer) button.bg-primary-solid[data-aurora-glass="true"],
+html:root.cgpt-ambient-on button.bg-composer-primary[data-aurora-glass="true"],
 html:root.cgpt-ambient-on form[data-chatgpt-composer] button:is(
   [data-testid="send-button"], [data-testid="stop-button"], [data-testid*="stop-generating"],
   [aria-label="Start Voice" i], [aria-label="Send prompt" i],
   [aria-label="Send message" i], [aria-label="Send" i],
   [aria-label="Stop generating" i], [aria-label="Stop streaming" i],
   [aria-label="Stop response" i], [aria-label="Stop" i]
-)[data-aurora-glass="true"]:not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *),
+)[data-aurora-glass="true"],
 html:root.cgpt-ambient-on :is(
   [data-chatgpt-search-unit-key$=":user"], [data-message-author-role="user"],
   [data-testid^="conversation-turn-"]
 ):has(:is(textarea, [contenteditable="true"])) button:is(
   .btn-primary, .bg-primary-solid, [type="submit"], [data-testid="send-button"],
   [data-color="primary"][data-variant="solid"]
-)[data-aurora-glass="true"]:not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+)[data-aurora-glass="true"] {
   background: var(--aurora-glass-fill) !important;
   color: var(--theme-text-primary) !important;
   border-color: var(--aurora-surface-edge, var(--aurora-glass-border)) !important;
@@ -474,22 +681,27 @@ html:root.cgpt-ambient-on :is(
   backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important; --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
   -webkit-backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important; --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
 }
-html:root.cgpt-ambient-on [data-app-shell-focus-area="main"]:has(.health-zero-state-heart-outer) button.bg-primary-solid[data-aurora-glass="true"][data-aurora-surface-edge="true"]:hover:not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *),
-html:root.cgpt-ambient-on button.bg-composer-primary[data-aurora-glass="true"][data-aurora-surface-edge="true"]:hover:not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *),
+html:root.cgpt-ambient-on [data-composer-surface-variant] button[data-aurora-glass="true"],
+html:root.cgpt-ambient-on form[data-chatgpt-composer] [data-composer-surface-variant] button[data-aurora-glass="true"] {
+  backdrop-filter: none !important; --aurora-backdrop-source: initial !important;
+  -webkit-backdrop-filter: none !important;
+}
+html:root.cgpt-ambient-on[data-aurora-health] [data-app-shell-focus-area="main"]:has(.health-zero-state-heart-outer) button.bg-primary-solid[data-aurora-glass="true"][data-aurora-surface-edge="true"]:hover,
+html:root.cgpt-ambient-on button.bg-composer-primary[data-aurora-glass="true"][data-aurora-surface-edge="true"]:hover,
 html:root.cgpt-ambient-on form[data-chatgpt-composer] button:is(
   [data-testid="send-button"], [data-testid="stop-button"], [data-testid*="stop-generating"],
   [aria-label="Start Voice" i], [aria-label="Send prompt" i],
   [aria-label="Send message" i], [aria-label="Send" i],
   [aria-label="Stop generating" i], [aria-label="Stop streaming" i],
   [aria-label="Stop response" i], [aria-label="Stop" i]
-)[data-aurora-glass="true"][data-aurora-surface-edge="true"]:hover:not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *),
+)[data-aurora-glass="true"][data-aurora-surface-edge="true"]:hover,
 html:root.cgpt-ambient-on :is(
   [data-chatgpt-search-unit-key$=":user"], [data-message-author-role="user"],
   [data-testid^="conversation-turn-"]
 ):has(:is(textarea, [contenteditable="true"])) button:is(
   .btn-primary, .bg-primary-solid, [type="submit"], [data-testid="send-button"],
   [data-color="primary"][data-variant="solid"]
-)[data-aurora-glass="true"][data-aurora-surface-edge="true"]:hover:not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+)[data-aurora-glass="true"][data-aurora-surface-edge="true"]:hover {
   box-shadow: inset 0 0 0 1px var(--theme-text-secondary), inset 0 0 2px 0 var(--aurora-glass-glow) !important;
 }
 
@@ -497,7 +709,7 @@ html:root.cgpt-ambient-on :is(
  * Transparent foreground assets preserve its artwork. A masked paint layer
  * owns the glass and follows the original SVG silhouette at every width.
  * CSS handles route changes and theme switches without rewriting native nodes. */
-html:root.cgpt-ambient-on [class*="artwork-"]:has(> img[src*="/health-zero-state-records-"])::before {
+html:root.cgpt-ambient-on[data-aurora-health] [class*="artwork-"]:has(> img[src*="/health-zero-state-records-"])::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -534,7 +746,7 @@ html:root.cgpt-ambient-on [data-aurora-image-viewer="clear"] {
 
 /* The shell inserts its outer black pane separately from the image toolbar.
  * Match the image tab directly so every opening is styled before JS tagging. */
-html:root.cgpt-ambient-on [data-app-shell-pane-frame]:has([data-app-shell-tab-panel-controller][data-tab-id^="image:"]) {
+html:root.cgpt-ambient-on[data-aurora-image-tab] [data-app-shell-pane-frame]:has([data-app-shell-tab-panel-controller][data-tab-id^="image:"]) {
   --app-shell-panel-background: transparent !important;
   background: var(--aurora-glass-fill) !important;
   background-image: none !important;
@@ -543,7 +755,7 @@ html:root.cgpt-ambient-on [data-app-shell-pane-frame]:has([data-app-shell-tab-pa
   backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important; --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
   -webkit-backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important; --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
 }
-html:root.cgpt-ambient-on [data-app-shell-pane-frame]:has([data-app-shell-tab-panel-controller][data-tab-id^="image:"]) :is(
+html:root.cgpt-ambient-on[data-aurora-image-tab] [data-app-shell-pane-frame]:has([data-app-shell-tab-panel-controller][data-tab-id^="image:"]) :is(
   [class*="app-shell-panel-background"], [data-aurora-image-viewer],
   [data-app-shell-pane-content-viewport], [data-app-shell-tab-panel-controller]
 ) {
@@ -556,9 +768,9 @@ html:root.cgpt-ambient-on [data-app-shell-pane-frame]:has([data-app-shell-tab-pa
 
 /* The shared shell titlebar sits above the image pane. Its full-width glass
  * surface would create a blur strip behind the viewer's individual controls. */
-html:root.cgpt-ambient-on:has([data-app-shell-tab-panel-controller][data-tab-id^="image:"]) :is(
+html:root.cgpt-ambient-on[data-aurora-image-tab] :is(
   [data-app-shell-titlebar], [data-testid="viewer-header"]
-):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+):not([role="switch"],[role="checkbox"],[role="radio"],[role="tab"],[role="option"],[aria-checked],[aria-pressed],[aria-selected],[data-aurora-native-control]) {
   background: transparent !important;
   background-image: none !important;
   border-color: transparent !important;
@@ -567,14 +779,14 @@ html:root.cgpt-ambient-on:has([data-app-shell-tab-panel-controller][data-tab-id^
   backdrop-filter: none !important; --aurora-backdrop-source: initial !important;
   -webkit-backdrop-filter: none !important; --aurora-backdrop-source: initial !important;
 }
-html:root.cgpt-ambient-on:has([data-app-shell-tab-panel-controller][data-tab-id^="image:"]) [data-app-shell-titlebar]::before,
-html:root.cgpt-ambient-on:has([data-app-shell-tab-panel-controller][data-tab-id^="image:"]) [data-app-shell-titlebar]::after {
+html:root.cgpt-ambient-on[data-aurora-image-tab] [data-app-shell-titlebar]::before,
+html:root.cgpt-ambient-on[data-aurora-image-tab] [data-app-shell-titlebar]::after {
   content: none !important;
 }
 
 /* Header wrappers and native decorative layers must share the viewer backdrop. */
-html:root.cgpt-ambient-on [data-app-shell-pane-frame]:has([data-app-shell-tab-panel-controller][data-tab-id^="image:"]) [data-testid="viewer-header"] :is(div, span):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *),
-html:root.cgpt-ambient-on [data-aurora-image-control-group="clear"]:not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+html:root.cgpt-ambient-on[data-aurora-image-tab] [data-app-shell-pane-frame]:has([data-app-shell-tab-panel-controller][data-tab-id^="image:"]) [data-testid="viewer-header"] :is(div, span):not([role="switch"],[role="checkbox"],[role="radio"],[role="tab"],[role="option"],[aria-checked],[aria-pressed],[aria-selected],[data-aurora-native-control]),
+html:root.cgpt-ambient-on [data-aurora-image-control-group="clear"] {
   background: transparent !important;
   background-image: none !important;
   border-color: transparent !important;
@@ -589,7 +801,7 @@ html:root.cgpt-ambient-on [data-testid="viewer-header"] :is(div, span, button)::
 html:root.cgpt-ambient-on [data-testid="viewer-header"] :is(div, span, button)::after {
   content: none !important;
 }
-html:root.cgpt-ambient-on [data-app-shell-pane-frame]:has([data-app-shell-tab-panel-controller][data-tab-id^="image:"]) [data-testid="viewer-header"] button[data-aurora-image-top-control="true"]:not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+html:root.cgpt-ambient-on[data-aurora-image-tab] [data-app-shell-pane-frame]:has([data-app-shell-tab-panel-controller][data-tab-id^="image:"]) [data-testid="viewer-header"] button[data-aurora-image-top-control="true"] {
   background: var(--aurora-glass-fill) !important;
   background-image: none !important;
   color: var(--theme-text-primary) !important;
@@ -599,7 +811,7 @@ html:root.cgpt-ambient-on [data-app-shell-pane-frame]:has([data-app-shell-tab-pa
   -webkit-backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important; --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
 }
 
-html:root.cgpt-ambient-on :is([data-aurora-image-toolbar="glass"], [data-aurora-image-top-control="true"]):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+html:root.cgpt-ambient-on :is([data-aurora-image-toolbar="glass"], [data-aurora-image-top-control="true"]) {
   background: var(--aurora-glass-fill) !important;
   background-image: none !important;
   color: var(--theme-text-primary) !important;
@@ -607,14 +819,14 @@ html:root.cgpt-ambient-on :is([data-aurora-image-toolbar="glass"], [data-aurora-
   backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important; --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
   -webkit-backdrop-filter: var(--aurora-text-backdrop, var(--aurora-glass-backdrop, none)) !important; --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
 }
-html:root.cgpt-ambient-on [data-aurora-image-toolbar="glass"]:not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+html:root.cgpt-ambient-on [data-aurora-image-toolbar="glass"] {
   box-shadow: inset 0 0 0 1px var(--aurora-surface-edge, var(--aurora-glass-border)), inset 0 0 2px var(--aurora-glass-glow), var(--aurora-cast-glass) !important;
 }
 html:root.cgpt-ambient-on [data-aurora-image-top-control="true"] {
   --aurora-control-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
   box-shadow: inset 0 0 0 1px var(--aurora-surface-edge, var(--aurora-glass-border)), inset 0 0 2px var(--aurora-glass-glow), var(--aurora-cast-control) !important;
 }
-html:root.cgpt-ambient-on :is([data-aurora-image-toolbar="clear"], [data-aurora-image-control-group="clear"]):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+html:root.cgpt-ambient-on :is([data-aurora-image-toolbar="clear"], [data-aurora-image-control-group="clear"]) {
   background: transparent !important;
   background-image: none !important;
   border-color: transparent !important;
@@ -622,27 +834,27 @@ html:root.cgpt-ambient-on :is([data-aurora-image-toolbar="clear"], [data-aurora-
   backdrop-filter: none !important; --aurora-backdrop-source: initial !important;
   -webkit-backdrop-filter: none !important; --aurora-backdrop-source: initial !important;
 }
-html:root.cgpt-ambient-on [data-aurora-image-toolbar="glass"] :is(button, [role="button"], a):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+html:root.cgpt-ambient-on [data-aurora-image-toolbar="glass"] :is(button, [role="button"], a):not([role="switch"],[role="checkbox"],[role="radio"],[role="tab"],[role="option"],[aria-checked],[aria-pressed],[aria-selected],[data-aurora-native-control]) {
   background: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
   backdrop-filter: none !important; --aurora-backdrop-source: initial !important;
   -webkit-backdrop-filter: none !important; --aurora-backdrop-source: initial !important;
 }
-html:root.cgpt-ambient-on [data-aurora-image-toolbar="glass"] :is(button, [role="button"], a):is(:hover, [aria-pressed="true"], [data-state="open"]):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+html:root.cgpt-ambient-on [data-aurora-image-toolbar="glass"] :is(button, [role="button"], a):is(:hover, [aria-pressed="true"], [data-state="open"]):not([role="switch"],[role="checkbox"],[role="radio"],[role="tab"],[role="option"],[aria-checked],[aria-pressed],[aria-selected],[data-aurora-native-control]) {
   background: var(--menu-item-hover) !important;
 }
-html:root.cgpt-ambient-on :is([class~="group/settings"], [data-app-shell-main-surface]) :is(input:not([type="checkbox"]):not([type="range"]), select, textarea:not(#prompt-textarea)):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+html:root.cgpt-ambient-on :is([class~="group/settings"], [data-app-shell-main-surface]) :is(input:not([type="checkbox"]):not([type="range"]), select, textarea:not(#prompt-textarea)):not([role="switch"],[role="checkbox"],[role="radio"],[role="tab"],[role="option"],[aria-checked],[aria-pressed],[aria-selected],[data-aurora-native-control]) {
   background-color: var(--aurora-glass-fill) !important;
   border-color: var(--aurora-glass-border) !important;
 }
-html:root.cgpt-ambient-on [class~="group/settings"] > div:not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+html:root.cgpt-ambient-on [class~="group/settings"] > div:not([role="switch"],[role="checkbox"],[role="radio"],[role="tab"],[role="option"],[aria-checked],[aria-pressed],[aria-selected],[data-aurora-native-control]) {
   background-color: transparent !important;
 }
 /* Settings titles share the page backdrop. Only controls own a glass surface. */
-html:root.cgpt-ambient-on:has([class~="group/settings"]) [data-app-shell-titlebar]:not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *),
-html:root.cgpt-ambient-on [class~="group/settings"] :is(header, h1, h2, h3, [role="heading"]):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *),
-html:root.cgpt-ambient-on [class~="group/settings"] header :is(div, span):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+html:root.cgpt-ambient-on[data-aurora-settings-group] [data-app-shell-titlebar]:not([role="switch"],[role="checkbox"],[role="radio"],[role="tab"],[role="option"],[aria-checked],[aria-pressed],[aria-selected],[data-aurora-native-control]),
+html:root.cgpt-ambient-on [class~="group/settings"] :is(header, h1, h2, h3, [role="heading"]):not([role="switch"],[role="checkbox"],[role="radio"],[role="tab"],[role="option"],[aria-checked],[aria-pressed],[aria-selected],[data-aurora-native-control]),
+html:root.cgpt-ambient-on [class~="group/settings"] header :is(div, span):not([role="switch"],[role="checkbox"],[role="radio"],[role="tab"],[role="option"],[aria-checked],[aria-pressed],[aria-selected],[data-aurora-native-control]) {
   background: transparent !important;
   background-image: none !important;
   border-color: transparent !important;
@@ -650,43 +862,65 @@ html:root.cgpt-ambient-on [class~="group/settings"] header :is(div, span):not(:w
   backdrop-filter: none !important; --aurora-backdrop-source: initial !important;
   -webkit-backdrop-filter: none !important; --aurora-backdrop-source: initial !important;
 }
-html:root.cgpt-ambient-on:has([class~="group/settings"]) [data-app-shell-titlebar]::before,
-html:root.cgpt-ambient-on:has([class~="group/settings"]) [data-app-shell-titlebar]::after,
+html:root.cgpt-ambient-on[data-aurora-settings-group] [data-app-shell-titlebar]::before,
+html:root.cgpt-ambient-on[data-aurora-settings-group] [data-app-shell-titlebar]::after,
 html:root.cgpt-ambient-on [class~="group/settings"] header::before,
 html:root.cgpt-ambient-on [class~="group/settings"] header::after {
   content: none !important;
 }
 html:root.cgpt-ambient-on :is(#settings-search, input[role="combobox"]) { background: transparent !important; box-shadow: none !important; }
 
+@layer aurora-settings-sidebar {
+  /* The standard Settings sidebar paints on the aside. */
+  html:root.cgpt-ambient-on :is(
+    [data-aurora-chatgpt-settings] .app-shell-left-panel,
+    .app-shell-left-panel[data-aurora-settings-sidebar="true"]
+  ) {
+    background: var(--aurora-glass-fill) !important;
+    border-color: var(--aurora-glass-border) !important;
+    --darkreader-inline-bgcolor: var(--aurora-glass-fill) !important;
+    --darkreader-inline-bgimage: none !important;
+    --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
+    backdrop-filter: var(--aurora-text-backdrop, var(--aurora-backdrop-source)) !important;
+    -webkit-backdrop-filter: var(--aurora-text-backdrop, var(--aurora-backdrop-source)) !important;
+
+    & #app-shell-sidebar > .absolute.inset-0,
+    & [data-sidebar-navigation-root] {
+      background: transparent !important;
+      --darkreader-inline-bgcolor: transparent !important;
+      --darkreader-inline-bgimage: none !important;
+      --aurora-backdrop-source: initial !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+
+    /* The page layout paints and rounds the outer navigation element, which
+     * can exist without a data-sidebar-navigation-root attribute. */
+    :is([data-app-shell-page-surface="true"], [class*="PageSurfaceLayout-"])
+      &:not([data-slate-sidebar-peeking="true"]):has(.sidebar-navigation) {
+      background: transparent !important;
+      --darkreader-inline-bgcolor: transparent !important;
+      --aurora-backdrop-source: initial !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+
+      & .sidebar-navigation:not(.sidebar-navigation *) {
+        background-color: var(--aurora-glass-fill) !important;
+        border-color: var(--aurora-glass-border) !important;
+        --darkreader-inline-bgcolor: var(--aurora-glass-fill) !important;
+        --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
+        backdrop-filter: var(--aurora-text-backdrop, var(--aurora-backdrop-source)) !important;
+        -webkit-backdrop-filter: var(--aurora-text-backdrop, var(--aurora-backdrop-source)) !important;
+      }
+    }
+  }
+}
+
 @layer aurora-glass-material {
   html:root.cgpt-ambient-on[data-aurora-chatgpt-settings] {
     & [data-app-shell-main-surface] {
       background: var(--aurora-glass-fill) !important;
       --darkreader-inline-bgcolor: var(--aurora-glass-fill) !important;
-    }
-
-    /* The sidebar backplate covers the left panel even when that panel is glass. */
-    & #app-shell-sidebar > .absolute.inset-0.bg-surface:has([data-sidebar-navigation-root]),
-    & .app-shell-left-panel:is(.bg-surface, [class~="browser:bg-surface"]):has(
-      [data-sidebar-navigation-root]
-    ):not(:has(#app-shell-sidebar > .absolute.inset-0.bg-surface)) {
-      background: var(--aurora-glass-fill) !important;
-      border-color: var(--aurora-glass-border) !important;
-      --darkreader-inline-bgcolor: var(--aurora-glass-fill) !important;
-      --aurora-backdrop-source: var(--aurora-glass-backdrop, none) !important;
-      backdrop-filter: var(--aurora-text-backdrop, var(--aurora-backdrop-source)) !important;
-      -webkit-backdrop-filter: var(--aurora-text-backdrop, var(--aurora-backdrop-source)) !important;
-    }
-
-    & .app-shell-left-panel:has(
-      #app-shell-sidebar > .absolute.inset-0.bg-surface [data-sidebar-navigation-root]
-    ) {
-      background: transparent !important;
-      box-shadow: none !important;
-      --darkreader-inline-bgcolor: transparent !important;
-      --aurora-backdrop-source: initial !important;
-      backdrop-filter: none !important;
-      -webkit-backdrop-filter: none !important;
     }
 
     /* Shell backplates repeat the opaque page fill behind the settings content. */
@@ -753,7 +987,7 @@ html:root.cgpt-ambient-on input[placeholder="Search plugins" i] {
 }
 html:root.cgpt-ambient-on .aurora-switch-glider { border-radius: 4px !important; }
 
-html:root.cgpt-ambient-on[data-aurora-codex] :is([class~="bg-token-bg-primary"], [class~="bg-token-bg-secondary"], [class~="bg-token-bg-tertiary"]):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) {
+html:root.cgpt-ambient-on[data-aurora-codex] :is([class~="bg-token-bg-primary"], [class~="bg-token-bg-secondary"], [class~="bg-token-bg-tertiary"]):not([role="switch"],[role="checkbox"],[role="radio"],[role="tab"],[role="option"],[aria-checked],[aria-pressed],[aria-selected],[data-aurora-native-control]) {
   background-color: transparent !important;
 }
 html:root.cgpt-ambient-on[data-aurora-codex] :is([role="tablist"], main#main > header) {
@@ -771,7 +1005,7 @@ html:root.cgpt-ambient-on[data-aurora-zero-blur] :is(
   [data-testid="chatgpt-writing-block"], #cgpt-qs-panel, #cgpt-qs-btn,
   .aurora-switch-glider, .aurora-queue-panel, .aurora-queue-btn,
   .qs-select-options, #stage-slideover-sidebar
-):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track))):not(:where([role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="tab"],[role="option"],[role="tablist"],[role="radiogroup"],[aria-checked],[aria-pressed],[aria-selected],[aria-current],input:is([type="checkbox" i], [type="radio" i], [type="range" i]),[data-state="checked"],[data-state="unchecked"],[data-state="on"],[data-state="off"],[data-state="active"],[data-state="inactive"],[data-model-picker-power-slider],[role="group"]:has(> .bg-background-mode-toggle-track)) *) { backdrop-filter: var(--aurora-text-backdrop, none) !important; -webkit-backdrop-filter: var(--aurora-text-backdrop, none) !important; }
+):not([role="switch"],[role="checkbox"],[role="radio"],[role="tab"],[role="option"],[aria-checked],[aria-pressed],[aria-selected],[data-aurora-native-control]) { backdrop-filter: var(--aurora-text-backdrop, none) !important; -webkit-backdrop-filter: var(--aurora-text-backdrop, none) !important; }
 /* Background image and motion blur use their own values in theme-background.css. */
 
 html:root.cgpt-ambient-on.cgpt-blur-chat-history :is(#app-shell-sidebar [data-thread-title], #app-shell-sidebar [data-marquee-text]) {
@@ -800,23 +1034,23 @@ html:root.cgpt-ambient-on [role="switch"] * {
 }
 /* Octane's signed-out shell uses StyleX material tokens rather than the
  * authenticated app's surface utility classes. Only paint is replaced. */
-html.cgpt-ambient-on:has(#web-mobile-root),
-html.cgpt-ambient-on:has(#web-mobile-root) body {
+html.cgpt-ambient-on[data-aurora-mobile-root],
+html.cgpt-ambient-on[data-aurora-mobile-root] body {
   --x1qg12x5: transparent !important;
   --x38ouj3: transparent !important;
   --lightningcss-light: initial !important;
   --lightningcss-dark:  !important;
   color-scheme: light !important;
 }
-html.cgpt-ambient-on:not(.cgpt-light-mode):has(#web-mobile-root),
-html.cgpt-ambient-on:not(.cgpt-light-mode):has(#web-mobile-root) body {
+html.cgpt-ambient-on:not(.cgpt-light-mode)[data-aurora-mobile-root],
+html.cgpt-ambient-on:not(.cgpt-light-mode)[data-aurora-mobile-root] body {
   --lightningcss-light:  !important;
   --lightningcss-dark: initial !important;
   color-scheme: dark !important;
 }
 html.cgpt-ambient-on #web-mobile-root #ds-sidebar {
-  background: var(--aurora-sidebar-glass-fill) !important;
-  border-color: var(--sidebar-glass-stroke) !important;
+  background: var(--aurora-glass-fill) !important;
+  border-color: var(--aurora-glass-border) !important;
   backdrop-filter: var(--aurora-glass-backdrop) !important;
 }
 

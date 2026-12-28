@@ -55,10 +55,11 @@
                 <div class="preview grok"></div>
                 <span>${escapeHtml(getMessage('welcomePresetHorizon'))}</span>
               </button>
-              <button class="preset-tile" data-bg-url="__deep_ocean__">
-                <div class="preview ocean" style="background-image:url('${escapeHtml(chrome.runtime.getURL('assets/themes/deep-ocean-preview.webp'))}')"></div>
+              <button class="preset-tile" data-bg-url="__deep_ocean__" aria-controls="aurora-welcome-ocean">
+                <div class="preview ocean"></div>
                 <span>${escapeHtml(getMessage('bgPresetOptionDeepOcean'))}</span>
               </button>
+              <div id="aurora-welcome-ocean" class="aurora-ocean-variants" hidden></div>
             </div>
           </div>
 
@@ -105,6 +106,28 @@
     const welcomeOverlay = document.getElementById('aurora-welcome-overlay');
     const welcomeContainer = document.querySelector('.welcome-container');
     const styleBar = document.getElementById('aurora-style-bar');
+    const oceanPreview = styleBar.querySelector('.preview.ocean');
+    const syncOceanVariants = A.deepOcean.bindVariants(
+      styleBar.querySelector('#aurora-welcome-ocean'), getMessage,
+      deepOceanVariant => previewBackground({ deepOceanVariant })
+    );
+    function syncBackground() {
+      const current = tempSettings.customBgUrl === GROK_HORIZON_URL ? 'grokHorizon' : tempSettings.customBgUrl || 'default';
+      for (const tile of styleBar.querySelectorAll('.preset-tile')) {
+        const active = tile.dataset.bgUrl === current;
+        tile.classList.toggle('active', active);
+        tile.setAttribute('aria-pressed', String(active));
+      }
+      oceanPreview.style.backgroundImage = `url("${A.deepOcean.thumbnail(tempSettings.deepOceanVariant)}")`;
+      syncOceanVariants(tempSettings);
+    }
+    function previewBackground(patch) {
+      Object.assign(tempSettings, patch);
+      Object.assign(settings, patch);
+      syncBackground();
+      if (typeof applyAllSettings === 'function') applyAllSettings();
+    }
+    syncBackground();
 
     const finishWelcome = () => {
       tempSettings.hasSeenWelcomeScreen = true;
@@ -148,26 +171,15 @@
         styleBar?.classList.add('active');
       }
 
-      const defaultTile = document.querySelector('#aurora-style-bar .preset-tile[data-bg-url="default"]');
-      defaultTile?.classList.add('active');
     });
 
     finishBtn?.addEventListener('click', finishWelcome);
 
     document.querySelectorAll('#aurora-style-bar .preset-tile').forEach((tile) => {
       tile.addEventListener('click', () => {
-        document.querySelectorAll('#aurora-style-bar .preset-tile').forEach((t) => t.classList.remove('active'));
-        tile.classList.add('active');
         const bgChoice = tile.dataset.bgUrl;
-        let newUrl = '';
-
-        if (bgChoice === '__deep_ocean__') newUrl = '__deep_ocean__';
-        else if (bgChoice === 'grokHorizon') newUrl = GROK_HORIZON_URL;
-        else if (bgChoice === '__gpt5_animated__') newUrl = '__gpt5_animated__';
-
-        tempSettings.customBgUrl = newUrl;
-        settings.customBgUrl = newUrl;
-        if (typeof applyAllSettings === 'function') applyAllSettings();
+        const customBgUrl = bgChoice === 'default' ? '' : bgChoice === 'grokHorizon' ? GROK_HORIZON_URL : bgChoice;
+        previewBackground({ customBgUrl });
       });
     });
 

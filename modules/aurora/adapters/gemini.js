@@ -2,7 +2,75 @@
 (() => {
   'use strict';
   const A = window.AuroraExt;
+  const transcriptClip = 'data-aurora-transcript-clip';
+  const transcriptInset = '--aurora-gemini-transcript-inset';
+  const conversationParts = 'chat-window, chat-window-content, .chat-history, input-container, input-area-v2';
+  let composer, transcript, unsubscribe;
+  const resize = new ResizeObserver(updateTranscriptClip);
+
+  function clearTranscriptClip() {
+    transcript?.removeAttribute(transcriptClip);
+    transcript?.style.removeProperty(transcriptInset);
+  }
+
+  function updateTranscriptClip() {
+    if (!composer?.isConnected || !transcript?.isConnected || !composer.checkVisibility({
+      visibilityProperty: true, opacityProperty: true,
+    })) {
+      clearTranscriptClip();
+      return;
+    }
+    const viewport = transcript.getBoundingClientRect();
+    const input = composer.getBoundingClientRect();
+    const overlap = Math.min(viewport.height, viewport.bottom - input.top);
+    if (overlap <= 0 || input.bottom <= viewport.top || input.left >= viewport.right || input.right <= viewport.left) {
+      clearTranscriptClip();
+      return;
+    }
+    const value = `${overlap / (transcript.currentCSSZoom || 1)}px`;
+    if (transcript.style.getPropertyValue(transcriptInset) !== value) transcript.style.setProperty(transcriptInset, value);
+    transcript.toggleAttribute(transcriptClip, true);
+  }
+
+  function bindTranscript() {
+    const nextComposer = document.querySelector('chat-window input-container input-area-v2');
+    const content = nextComposer?.closest('chat-window')?.querySelector('chat-window-content');
+    const nextTranscript = content?.querySelector('infinite-scroller.chat-history, .chat-history') || content;
+    if (composer !== nextComposer || transcript !== nextTranscript) {
+      clearTranscriptClip();
+      resize.disconnect();
+      composer = nextComposer;
+      transcript = nextTranscript;
+      if (composer && transcript) {
+        resize.observe(composer.closest('input-container'));
+        resize.observe(composer);
+        resize.observe(transcript);
+      }
+    }
+    updateTranscriptClip();
+  }
+
   Object.assign(A.site, {
+    composerOverlap: {
+      start() {
+        bindTranscript();
+        unsubscribe ||= A.centralObserver.subscribe(({ addedElements, mutations }) => {
+          if ((composer && !composer.isConnected) || (transcript && !transcript.isConnected) ||
+              addedElements.some(node => node.matches(conversationParts) || node.querySelector(conversationParts))) {
+            bindTranscript();
+          } else if (composer && mutations.some(({ target }) => target === composer || target === composer.parentElement || target === composer.closest('input-container'))) {
+            updateTranscriptClip();
+          }
+        });
+      },
+      stop() {
+        unsubscribe?.();
+        unsubscribe = null;
+        resize.disconnect();
+        clearTranscriptClip();
+        composer = transcript = null;
+      },
+    },
     appRoot: 'chat-app-orchestrator, chat-app, #app-root',
     // All sidebar destinations share the app shell, including discovery and
     // library detail routes. Keep appearance active through their route changes.
